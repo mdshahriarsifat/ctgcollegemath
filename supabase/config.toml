@@ -1,0 +1,10 @@
+project_id = "department-of-mathematics"
+
+[functions.student-result-lookup]
+verify_jwt = true
+
+[functions.normalize-result]
+verify_jwt = true
+
+[functions.manage-staff]
+verify_jwt = true
