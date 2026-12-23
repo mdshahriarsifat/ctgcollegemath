@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>People | Department of Mathematics, Chittagong College</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:wght@700;900&family=Hind+Siliguri:wght@400;500;600&family=Noto+Sans+Bengali:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="people">
+
+  <header class="site-header" id="siteHeader">
+    <div class="header-topbar">
+      <svg class="topbar-bg-svg" viewBox="0 0 1000 44" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 0,0 L 1000,0 L 1000,44 L 314,44 L 272,6 L 0,6 Z" fill="#007A33" />
+      </svg>
+      <div class="topbar-green-content">
+        <span class="topbar-slogan">জ্ঞানে কর্মে সৃজনে ঐতিহ্যে</span>
+        <div class="topbar-socials">
+          <a href="index.html" class="social-circle" aria-label="Twitter">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/></svg>
+          </a>
+          <a href="index.html" class="social-circle" aria-label="Facebook">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.675 0H1.325C.593 0 0 .593 0 1.325v21.351C0 23.407.593 24 1.325 24H12.82v-9.294H9.692v-3.622h3.128V8.413c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12V24h6.116c.73 0 1.323-.593 1.323-1.325V1.325C24 .593 23.407 0 22.675 0z"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-main">
+      <a href="index.html" class="brand-logo" aria-label="Department of Mathematics, Chittagong College Home">
+        <img src="https://i.ibb.co.com/2HRQfr5/Chittagong-College-Mathematics-Department-Logo.png" alt="Department of Mathematics, Chittagong College" />
+      </a>
+      <div class="header-actions">
+        <nav class="desktop-nav-links" aria-label="Primary Navigation">
+          <button type="button" class="nav-rect-btn" data-route-link="about">About</button>
+          <button type="button" class="nav-rect-btn" data-route-link="faculty-staff">Faculty &amp; Staff</button>
+          <button type="button" class="nav-rect-btn" data-route-link="results">Results</button>
+          <button type="button" class="nav-rect-btn" data-route-link="notice">Notice</button>
+        </nav>
+        <button type="button" class="menu-toggle-btn" id="menuToggleBtn" aria-expanded="false" aria-controls="menuDrawer">
+          <span>Menu</span>
+          <span class="menu-icon-closed" aria-hidden="true">
+            <svg width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <line x1="1" y1="3" x2="11" y2="3" /><line x1="1" y1="8" x2="9" y2="8" /><line x1="1" y1="13" x2="11" y2="13" />
+              <circle cx="16.5" cy="7.5" r="4.5" /><line x1="19.8" y1="10.8" x2="23" y2="14" />
+            </svg>
+          </span>
+          <span class="menu-icon-open" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="2" y1="2" x2="14" y2="14" /><line x1="14" y1="2" x2="2" y2="14" />
+            </svg>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+
+  <aside class="menu-drawer" id="menuDrawer" aria-label="Site Menu Drawer" aria-hidden="true">
+    <nav class="drawer-mobile-quicklinks" aria-label="Mobile Quick Links">
+      <a href="about.html" data-route-link="about">About</a>
+      <a href="faculty-staff.html" data-route-link="faculty-staff">Faculty &amp; Staff</a>
+      <a href="results.html" data-route-link="results">Results</a>
+      <a href="notice.html" data-route-link="notice">Notice</a>
+    </nav>
+
+    <div class="drawer-inner">
+      <!-- FIXED SEARCH WITH LIVE SUGGESTIONS -->
+      <div class="drawer-search-wrap">
+        <form class="drawer-search-form" id="drawerSearchForm" role="search">
+          <input type="search" class="drawer-search-input" id="drawerSearchInput" placeholder="Search Anything (e.g. Results, M.Sc, Notice, Faculty)" aria-label="Search Anything" autocomplete="off" />
+          <button type="submit" class="drawer-search-submit" aria-label="Submit search">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7" /><line x1="16.5" y1="16.5" x2="21" y2="21" />
+            </svg>
+          </button>
+        </form>
+        <div class="drawer-search-results" id="drawerSearchResults" role="listbox" aria-label="Search Suggestions"></div>
+      </div>
+
+      <ul class="drawer-accordion">
+        <li class="accordion-item"><a href="index.html" class="drawer-direct-link" data-route-link="home"><span>Home</span></a></li>
+        <li class="accordion-item"><button type="button" class="drawer-section-link" data-route-link="academics"><span class="section-circle-icon" aria-hidden="true">+</span><span>Academics</span></button></li>
+        <li class="accordion-item"><button type="button" class="drawer-section-link" data-route-link="research"><span class="section-circle-icon" aria-hidden="true">+</span><span>Research</span></button></li>
+        <li class="accordion-item"><button type="button" class="drawer-section-link" data-route-link="people"><span class="section-circle-icon" aria-hidden="true">+</span><span>People</span></button></li>
+        <li class="accordion-item"><button type="button" class="drawer-section-link" data-route-link="news-events"><span class="section-circle-icon" aria-hidden="true">+</span><span>News &amp; Events</span></button></li>
+        <li class="accordion-item"><button type="button" class="drawer-section-link" data-route-link="resources"><span class="section-circle-icon" aria-hidden="true">+</span><span>Resources</span></button></li>
+        <li class="accordion-item"><button type="button" class="drawer-section-link" data-route-link="job-opportunities"><span class="section-circle-icon" aria-hidden="true">+</span><span>Job Opportunities</span></button></li>
+        <li class="accordion-item"><button type="button" class="drawer-section-link" data-route-link="virtual-tour"><span class="section-circle-icon" aria-hidden="true">+</span><span>360° Virtual Tour</span></button></li>
+      </ul>
+
+      <div class="drawer-footer">
+        <a href="contact.html" class="drawer-cta-btn">Contact Department</a>
+        <div class="drawer-utility-links">
+          <a href="alumni.html">Alumni</a><a href="library.html">Seminar Library</a><a href="portal.html">Student Portal</a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="page-container" id="pageContainer"></main>
+
+  <footer class="site-footer" id="siteFooter">
+    <div class="footer-top-row">
+      <a href="index.html" class="footer-brand-title">Department of Mathematics – Chittagong College</a>
+      <div class="footer-socials">
+        <a href="index.html" class="footer-social-icon" aria-label="Instagram"><svg viewBox="0 0 24 24"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg></a>
+        <a href="index.html" class="footer-social-icon" aria-label="YouTube"><svg viewBox="0 0 24 24"><path d="M10 15l5.19-3L10 9v6m11.56-7.83c.13.47.22 1.1.28 1.9.07.8.1 1.49.1 2.09L22 12c0 2.19-.16 3.8-.44 4.83-.25.9-.83 1.48-1.73 1.73-.47.13-1.33.22-2.65.28-1.3.07-2.49.1-3.59.1L12 19c-4.19 0-6.8-.16-7.83-.44-.9-.25-1.48-.83-1.73-1.73-.13-.47-.22-1.1-.28-1.9-.07-.8-.1-1.49-.1-2.09L2 12c0-2.19.16-3.8.44-4.83.25-.9.83-1.48 1.73-1.73.47-.13 1.33-.22 2.65-.28 1.3-.07 2.49-.1 3.59-.1L12 5c4.19 0 6.8.16 7.83.44.9.25 1.48.83 1.73 1.73z"/></svg></a>
+        <a href="index.html" class="footer-social-icon" aria-label="X / Twitter"><svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+        <a href="index.html" class="footer-social-icon" aria-label="Facebook"><svg viewBox="0 0 24 24"><path d="M12 2.04C6.5 2.04 2 6.53 2 12.06C2 17.06 5.66 21.21 10.44 21.96V14.96H7.9V12.06H10.44V9.85C10.44 7.34 11.93 5.96 14.22 5.96C15.31 5.96 16.45 6.15 16.45 6.15V8.62H15.19C13.95 8.62 13.56 9.39 13.56 10.18V12.06H16.34L15.89 14.96H13.56V21.96A10 10 0 0 0 22 12.06C22 6.53 17.5 2.04 12 2.04Z"/></svg></a>
+      </div>
+    </div>
+    <div class="footer-middle-grid">
+      <div class="footer-col">
+        <p>Department of Mathematics<br />Chittagong College, College Road<br />Chittagong 4203, Bangladesh</p>
+        <p style="margin-top: 10px;"><a href="contact.html">+880 31-123456</a></p>
+        <p><a href="contact.html">Campus Map</a></p>
+      </div>
+      <div class="footer-col">
+        <h4>Take a virtual tour of campus</h4>
+        <div class="footer-tour-card" id="footerTourCard" role="button" tabindex="0" aria-label="Open 360 Virtual Tour">
+          <img src="https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=600&q=80" alt="Virtual Tour of Chittagong College" />
+          <span class="footer-tour-badge">360° Virtual Tour →</span>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Department Links</h4>
+        <ul class="footer-links-list">
+          <li><a href="academics.html">Academics ↗</a></li>
+          <li><a href="research.html">Research &amp; Publications ↗</a></li>
+          <li><a href="people.html">Faculty &amp; People ↗</a></li>
+          <li><a href="results.html">Examination Results ↗</a></li>
+          <li><a href="resources.html">Seminar Library ↗</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Quick Access</h4>
+        <ul class="footer-links-list">
+          <li><a href="notice.html">Notice Board</a></li>
+          <li><a href="virtual-tour.html">360° Virtual Campus Tour</a></li>
+          <li><a href="resources.html">Student Portal</a></li>
+          <li><a href="about.html">Privacy Policy</a></li>
+          <li><a href="about.html">Alumni Network</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom-bar">© 2026 Department of Mathematics, Chittagong College. All rights reserved.</div>
+  </footer>
+
+  <script src="assets/app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="assets/db.js"></script>
+<script src="assets/live.js"></script>
+
+</body>
+</html>
