@@ -274,13 +274,13 @@
                   <h1>Welcome to the Department of Mathematics</h1>
                 </div>
                 <div class="welcome-body-copy">
-                  <p>It is my distinct privilege to welcome students, scholars, and visitors to the Department of Mathematics at Chittagong College. For over a century and a half, our department has stood as a beacon of mathematical inquiry and academic integrity.</p><p>Our aim is to help every student reason carefully, solve problems with patience and use mathematics with confidence. Please follow the notice board for classes, examinations and departmental events.</p>
+                  <p>It is my pleasure to welcome students, guardians, former students and visitors to the Department of Mathematics, Chittagong College. Our college has served learners since 1869, and we are proud to continue that tradition of serious study.</p><p>Mathematics is more than calculation. It teaches us to think clearly, question carefully and support every conclusion with reason. These habits serve our students in science, technology, teaching, public service and daily life.</p><p>My colleagues and I aim to provide a welcoming place where no honest question is too small. I encourage our students to attend regularly, practise patiently, help one another and take part in seminars and competitions. I wish you a rewarding journey with us.</p>
                   
                   
                   <div class="hod-signature">
                     <div>
                       <strong>Prof. Mohammad Morshed Alam</strong>
-                      <span>Professor and Head of the Department</span>
+                      <span>Head of the Department</span>
                     </div>
                     <button type="button" class="card-link-btn" data-nav-route="about">Read Full Message →</button>
                   </div>
@@ -308,7 +308,7 @@
                 
                 <div style="margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap;">
                   <button type="button" class="btn-primary" data-nav-route="virtual-tour">Launch 360° Virtual Tour</button>
-                  <button type="button" class="btn-outline-navy" data-nav-route="results">View Examination Results</button>
+                  
                 </div>
               </div>
               <div class="image-collage">
@@ -602,9 +602,9 @@
                 <img src="${bannerImg}" alt="${currentSub}" />
                 <div class="content-banner-overlay"><h1>${currentSub}</h1></div>
               </div>
-              <p>${section.intro}</p>
+              <p>${INTRO[sectionKey] || section.intro}</p>
               <div class="content-split-grid">
-                <div><p>For details about ${currentSub.toLowerCase()}, see the latest notices or contact the department office on College Road, Chawkbazar, Chattogram.</p>
+                <div><p>${TEXT[currentSub] || ""}</p>
                   
                   
                 </div>

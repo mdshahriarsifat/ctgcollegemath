@@ -49,3 +49,20 @@ async function draw() {
 }
 new MutationObserver(draw).observe(main, { childList: true }); draw();
 })();
+addEventListener('hashchange', () => location.reload());
+(() => {
+  const main = document.getElementById('pageContainer');
+  const add = () => {
+    const card = document.getElementById('sectionContentCard');
+    if (!card || card.querySelector('#contact') || card.querySelector('h1')?.textContent !== 'Contact Us') return;
+    const box = el('section'); box.id = 'contact'; card.querySelector('.content-banner').after(box);
+    el('h2', 'Visit the department', box);
+    el('p', 'Department of Mathematics, Chittagong College, College Road, Chawkbazar, Chattogram, Bangladesh', box);
+    el('p', 'For admission, examinations, certificates and other enquiries, visit the department office during college working hours. Bring your student ID or academic documents.', box);
+    for (const [label, href] of [['Get directions', 'https://www.google.com/maps/search/?api=1&query=Chittagong+College+Chawkbazar'], ['Read notices', 'notice.html'], ['Check results', 'results.html'], ['Meet the faculty', 'faculty-staff.html']]) {
+      const a = el('a', label, box); a.href = href; a.className = 'btn-outline-navy'; a.style.cssText = 'display:inline-block;margin:4px 8px 4px 0;text-decoration:none';
+    }
+    const map = el('iframe', '', box); map.src = 'https://www.google.com/maps?q=Chittagong+College&output=embed'; map.title = 'Map of Chittagong College'; map.loading = 'lazy'; map.style.cssText = 'width:100%;height:320px;border:0;margin-top:12px';
+  };
+  new MutationObserver(add).observe(main, { childList: true }); add();
+})();
