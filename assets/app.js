@@ -287,6 +287,7 @@
                 </div>
               </div>
             </section>
+<div id="facultyWords"></div>
 
             <div class="notice-ticker-bar animate-rise delay-1" id="noticeTickerBar" role="button" tabindex="0" aria-label="Open Notice Board">
               <span class="notice-ticker-badge">NOTICE</span>

@@ -344,3 +344,4 @@
       .footer-middle-grid { grid-template-columns: 1fr; gap: 22px; }
     }
   
+html,body{overflow-x:clip}
