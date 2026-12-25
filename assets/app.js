@@ -49,7 +49,7 @@
  title: 'Notice',
  intro: 'Official notices from the department.',
           image: IMAGES[1],
-          items: ['Admission Notices', 'Exam & Routine Notices', 'Seminar & Event Notices', 'Scholarship & Financial Aid', 'Tender & Recruitment', 'General Announcements']
+          items: ['Routine']
         },
         academics: {
  title: 'Academics',
@@ -287,7 +287,6 @@
                 </div>
               </div>
             </section>
-<div id="facultyWords"></div>
 
             <div class="notice-ticker-bar animate-rise delay-1" id="noticeTickerBar" role="button" tabindex="0" aria-label="Open Notice Board">
               <span class="notice-ticker-badge">NOTICE</span>
@@ -318,6 +317,8 @@
                 <div class="collage-item"><img src="${IMAGES[5]}" alt="Seminar library books" /></div>
               </div>
             </section>
+<div id="facultyWords"></div>
+<section class="ac"><div class="ac-node">Academic Section</div><div class="ac-line"></div><div class="ac-main"><div class="ac-top">Academic Programs / Academic Structure</div><div class="ac-line"></div><div class="ac-split"><div class="ac-col"><h3>Undergraduate</h3><ol><li>Freshman</li><li>Sophomore</li><li>Junior</li><li>Senior</li></ol></div><div class="ac-col"><h3>Graduate (Masters)</h3><ol><li>1st Year (Masters)</li><li>2nd Year (Masters)</li></ol></div></div></div></section>
 
             <section class="animate-rise delay-4">
               <h2 class="premium-grid-title">Explore Key Sections</h2>
@@ -510,6 +511,13 @@
         const section = SECTIONS[sectionKey];
         if (!section) { renderHomePage(); return; }
 
+        if (sectionKey === 'notice') {
+          currentRouteState = {};
+          pageContainer.innerHTML = '<div id="noticeRoot"></div>';
+          document.getElementById('noticeRoot').dataset.sub = activeSubItem || '';
+          updateActiveNavLinks(sectionKey);
+          return;
+        }
         const allItems = getFlatItems(sectionKey);
         const isNested = Array.isArray(section.groups);
         let currentSub = activeSubItem && allItems.includes(activeSubItem) ? activeSubItem : allItems[0];
@@ -610,19 +618,6 @@
                   
                 </div>
                 <div class="content-split-img"><img src="${secondaryImg}" alt="${currentSub} illustration" /></div>
-              </div>
-              
-
-              <div class="content-info-grid">
-                <div class="info-box"><h3>Department</h3><p>Mathematics, Chittagong College</p></div>
-                <div class="info-box"><h3>${secondInfoLabel}</h3><p>${secondInfoValue}</p></div>
-                <div class="info-box"><h3>${thirdInfoLabel}</h3><p>${currentSub}</p></div>
-              </div>
-
-              <div class="mini-gallery">
-                <div class="mini-gallery-item"><img src="${IMAGES[0]}" alt="Math notes" /></div>
-                <div class="mini-gallery-item"><img src="${IMAGES[4]}" alt="Lecture hall" /></div>
-                <div class="mini-gallery-item"><img src="${IMAGES[5]}" alt="Library" /></div>
               </div>
 
               <div class="scroll-next-hint">

@@ -8,10 +8,20 @@ async function show() {
   $('panel').hidden = false; say('Signed in as ' + p.role); await list();
 }
 async function list() {
-  const rows = ok(await db.from('notices').select('id,title').eq('status', 'published').order('created_at', { ascending: false }).limit(50));
+  const rows = ok(await db.from('notices').select('id,title,file_path').order('created_at', { ascending: false }).limit(200));
   $('list').textContent = '';
-  for (const n of rows) el('button', 'Archive: ' + n.title, $('list')).onclick = async () => {
-    try { ok(await db.from('notices').update({ status: 'archived', updated_at: new Date().toISOString() }).eq('id', n.id).select().single()); await list(); say('Archived.'); } catch (e) { say(e.message); }
+  for (const n of rows) el('button', 'Delete: ' + n.title, $('list')).onclick = async () => {
+    if (!confirm(`Permanently delete "${n.title}" and its file? This cannot be undone.`)) return;
+    try {
+      const gone = ok(await db.from('notices').delete().eq('id', n.id).select('id'));
+      if (!gone.length) throw Error('Nothing was deleted. Check your permission.');
+      let note = 'Notice deleted.';
+      if (n.file_path) {
+        const { data, error } = await db.storage.from('department-public').remove([n.file_path]);
+        if (error || !data.length) note = 'Notice deleted, but remove its file in Supabase Storage: ' + n.file_path;
+      }
+      await list(); say(note);
+    } catch (e) { say(e.message); }
   };
 }
 const run = (id, fn) => $(id).onsubmit = async e => {
@@ -20,11 +30,11 @@ const run = (id, fn) => $(id).onsubmit = async e => {
 };
 run('login', async v => { ok(await db.auth.signInWithPassword(v)); await show(); });
 $('out').onclick = async () => { await db.auth.signOut(); say(''); show(); };
-run('notice', async ({ title, body, file }) => {
+run('notice', async ({ title, body, category, file }) => {
   let file_path = null;
   if (file.size) { file_path = `notices/${crypto.randomUUID()}.${file.name.split('.').pop().toLowerCase()}`; ok(await db.storage.from('department-public').upload(file_path, file)); }
   const { data: { user } } = await db.auth.getUser();
-  ok(await db.from('notices').insert({ title, body, file_path, status: 'published', created_by: user.id, published_on: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' }) }));
+  ok(await db.from('notices').insert({ title, body, category: category || null, file_path, status: 'published', created_by: user.id, published_on: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' }) }));
   await list(); say('Notice published.');
 });
 run('result', async ({ csv, ...exam }) => {

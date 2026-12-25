@@ -27,24 +27,6 @@ async function draw() {
         el('strong', t.name, el('figcaption', '', f)); el('div', t.role, f); el('div', 'ID No. ' + t.id, f); el('div', 'Joined ' + t.joined, f);
       }
     }
-  } else if (page === 'notice') {
-    el('h2', 'Latest notices', box);
-    const { data, error } = await db.from('notices').select('title,body,file_path,published_on,expires_on').eq('status', 'published').order('published_on', { ascending: false }).order('created_at', { ascending: false }).limit(1000);
-    if (error) return void el('p', 'Notices could not be loaded. Refresh to try again.', box);
-    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
-    el('style', '.nl{list-style:none;padding:0}.nr{display:grid;grid-template-columns:48px 1fr 40px;gap:14px;align-items:center;background:#fff;border:1px solid #e3e8f0;border-left:4px solid #007A33;border-radius:12px;padding:14px 16px;margin:12px 0;box-shadow:0 6px 18px rgba(8,40,91,.06);transition:box-shadow .2s,transform .2s}.nr:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(8,40,91,.12)}.nn{width:44px;height:44px;border-radius:50%;background:#061E45;color:#fff;display:grid;place-items:center;font-weight:700}.nr a{color:#061E45;text-decoration:none}.nt{font-weight:700;overflow-wrap:anywhere}.nr small{display:block;color:#5b6b85}.nr .ni{width:40px;height:40px;border-radius:10px;background:#e8f5ee;color:#007A33;display:grid;place-items:center;font-size:20px}', box);
-    const ol = el('ol', '', box); ol.className = 'nl';
-    data.forEach((n, i) => {
-      if (n.expires_on && n.expires_on < today) return;
-      const url = n.file_path && db.storage.from('department-public').getPublicUrl(n.file_path).data.publicUrl;
-      const li = el('li', '', ol); li.className = 'nr';
-      el('span', String(data.length - i), li).className = 'nn';
-      const mid = el('div', '', li), title = el(url ? 'a' : 'span', n.title, mid); title.className = 'nt';
-      el('small', (n.published_on || '').split('-').reverse().join('/'), mid);
-      if (n.body) { const d = el('details', '', mid); el('summary', 'Details', d); el('p', n.body, d).style.whiteSpace = 'pre-wrap'; }
-      if (url) { const icon = el('a', '↗', li); icon.className = 'ni'; icon.ariaLabel = 'Open file: ' + n.title; for (const a of [title, icon]) { a.href = url; a.target = '_blank'; a.rel = 'noopener'; } }
-    });
-    if (!ol.children.length) el('p', 'No notices published yet.', box);
   } else {
     el('h2', 'Check your result', box);
     const f = el('form', '', box), css = 'display:block;width:100%;max-width:420px;margin:8px 0;padding:11px;font:inherit';

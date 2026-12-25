@@ -3,7 +3,7 @@
 <h1>Department admin</h1><p id="msg" role="status"></p>
 <form id="login"><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password" required><button>Sign in</button></form>
 <div id="panel" hidden><button id="out">Sign out</button>
-<form id="notice"><h2>Publish a notice</h2><input name="title" placeholder="Title" required><textarea name="body" rows="5" placeholder="Text"></textarea><label>PDF or image (optional)<input name="file" type="file" accept=".pdf,image/*"></label><button>Publish notice</button></form>
+<form id="notice"><h2>Publish a notice</h2><input name="title" placeholder="Title" required><label>Type <select name="category"><option value="">Notice</option><option>Routine</option></select></label><textarea name="body" rows="5" placeholder="Text"></textarea><label>PDF or image (optional)<input name="file" type="file" accept=".pdf,image/*"></label><button>Publish notice</button></form>
 <form id="result"><h2>Publish results</h2><input name="exam_name" placeholder="Exam name" required><input name="session" placeholder="Session" required><input name="programme" placeholder="Programme, e.g. B.Sc Honours" required><input name="year_level" placeholder="Year, e.g. 1st Year" required><label>CSV columns: student_name, roll_number, registration_number, gpa, result_status<input name="csv" type="file" accept=".csv" required></label><button>Publish results</button></form>
-<h2>Published notices</h2><div id="list"></div></div>
+<h2>All notices</h2><div id="list"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script><script src="assets/db.js"></script><script src="assets/admin.js"></script>
