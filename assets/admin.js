@@ -5,7 +5,7 @@ async function show() {
   $('login').hidden = !!user; $('panel').hidden = true; if (!user) return;
   const p = ok(await db.from('profiles').select('role,is_active').eq('id', user.id).maybeSingle());
   if (!p?.is_active || !['super_admin','department_staff'].includes(p.role)) { await db.auth.signOut(); $('login').hidden = false; return say('This account cannot publish. Ask a super administrator for access.'); }
-  $('panel').hidden = false; say('Signed in as ' + p.role); await list();
+  $('panel').hidden = false; say('Signed in as ' + p.role); await list(); await inbox();
 }
 async function list() {
   const rows = ok(await db.from('notices').select('id,title,file_path').order('created_at', { ascending: false }).limit(200));
@@ -23,6 +23,18 @@ async function list() {
       await list(); say(note);
     } catch (e) { say(e.message); }
   };
+}
+async function inbox() {
+  const rows = ok(await db.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(100));
+  const box = $('inbox'); box.textContent = rows.length ? '' : 'No messages yet.';
+  for (const m of rows) {
+    const d = el('details', '', box); el('summary', `${m.created_at.slice(0, 10)} · ${m.name}: ${m.subject}`, d);
+    el('p', `${m.email} ${m.phone || ''}`, d); el('p', m.message, d).style.whiteSpace = 'pre-wrap';
+    el('button', 'Delete message', d).onclick = async () => {
+      if (!confirm('Delete this message permanently?')) return;
+      try { ok(await db.from('contact_messages').delete().eq('id', m.id)); await inbox(); } catch (e) { say(e.message); }
+    };
+  }
 }
 const run = (id, fn) => $(id).onsubmit = async e => {
   e.preventDefault(); const f = e.target, b = f.querySelector('button'); b.disabled = true; say('Working…');

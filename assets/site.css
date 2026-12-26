@@ -346,3 +346,5 @@
   
 html,body{overflow-x:clip}
 
+
+.collage-item:first-child{height:auto;aspect-ratio:7/4}.collage-item:nth-child(n+2){grid-column:span 2;height:auto;aspect-ratio:2/1;background:#fff}.collage-item:hover img{transform:none}

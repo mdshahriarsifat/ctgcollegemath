@@ -60,6 +60,26 @@ addEventListener('hashchange', () => location.reload());
     for (const [label, href] of [['Get directions', 'https://www.google.com/maps/search/?api=1&query=Chittagong+College+Chawkbazar'], ['Read notices', 'notice.html'], ['Check results', 'results.html'], ['Meet the faculty', 'faculty-staff.html']]) {
       const a = el('a', label, box); a.href = href; a.className = 'btn-outline-navy'; a.style.cssText = 'display:inline-block;margin:4px 8px 4px 0;text-decoration:none';
     }
+    const form = el('form', '', box);
+    el('h2', 'Send us your question', form);
+    const css = 'display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:11px;font:inherit;border:1px solid #cbd5e1;border-radius:8px';
+    for (const [name, label, type, max, required] of [['name','Your name','text',100,true],['email','Email','email',150,true],['phone','Phone (optional)','tel',30],['subject','Subject','text',150,true],['message','Your question','textarea',2000,true],['website','Leave this empty','text',100]]) {
+      const i = el(type === 'textarea' ? 'textarea' : 'input', '', form);
+      if (type === 'textarea') i.rows = 5; else i.type = type;
+      i.name = name; i.placeholder = i.ariaLabel = label; i.maxLength = max; i.required = !!required; i.style.cssText = css;
+      if (name === 'website') { i.style.display = 'none'; i.tabIndex = -1; i.autocomplete = 'off'; }
+    }
+    const send = el('button', 'Send message', form); send.className = 'btn-outline-navy';
+    const status = el('p', '', form); status.setAttribute('role', 'status');
+    form.onsubmit = async e => {
+      e.preventDefault(); const { website, ...data } = Object.fromEntries(new FormData(form));
+      if (website) return;
+      send.disabled = true; status.textContent = 'Sending…';
+      const { error } = await db.from('contact_messages').insert(data);
+      send.disabled = false;
+      if (error) return void (status.textContent = 'Your message could not be sent. Please try again or visit the office.');
+      form.reset(); status.textContent = 'Thank you. Your message has been sent to the department.';
+    };
     const map = el('iframe', '', box); map.src = 'https://www.google.com/maps?q=Chittagong+College&output=embed'; map.title = 'Map of Chittagong College'; map.loading = 'lazy'; map.style.cssText = 'width:100%;height:320px;border:0;margin-top:12px';
   };
   new MutationObserver(add).observe(main, { childList: true }); add();

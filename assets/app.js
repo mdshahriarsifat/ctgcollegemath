@@ -260,6 +260,14 @@
 
         pageContainer.innerHTML = `
           <div class="home-wrapper page-transition">
+            <div class="notice-ticker-bar animate-rise delay-1" id="noticeTickerBar" role="button" tabindex="0" aria-label="Open Notice Board">
+              <span class="notice-ticker-badge">NOTICE</span>
+              <div class="notice-ticker-viewport">
+                <div class="notice-ticker-track">
+                  <span class="notice-ticker-item">Open the notice board for the latest department notices</span>
+                </div>
+              </div>
+            </div>
             <section class="welcome-section animate-rise">
               <div class="hod-photo-wrap" id="hodPhotoWrap" tabindex="0" aria-label="Department Head Photo - Tap or hover to view name">
                 <img src="images/advisory/morshed.jpg" alt="Prof. Mohammad Morshed Alam, Head of Department" />
@@ -288,14 +296,7 @@
               </div>
             </section>
 
-            <div class="notice-ticker-bar animate-rise delay-1" id="noticeTickerBar" role="button" tabindex="0" aria-label="Open Notice Board">
-              <span class="notice-ticker-badge">NOTICE</span>
-              <div class="notice-ticker-viewport">
-                <div class="notice-ticker-track">
-                  <span class="notice-ticker-item">Open the notice board for the latest department notices</span>
-                </div>
-              </div>
-            </div>
+            
 
             
 
@@ -312,9 +313,9 @@
                 </div>
               </div>
               <div class="image-collage">
-                <div class="collage-item"><img src="${IMAGES[3]}" alt="Chittagong College heritage campus" /></div>
-                <div class="collage-item"><img src="${IMAGES[2]}" alt="Mathematical geometry visualization" /></div>
-                <div class="collage-item"><img src="${IMAGES[5]}" alt="Seminar library books" /></div>
+                <div class="collage-item"><img src="images/about/1.jpg" alt="Mathematics graduates celebrating at Chittagong College" /></div>
+                <div class="collage-item"><img src="images/about/2.jpg" alt="Department of Mathematics farewell celebration" /></div>
+                <div class="collage-item"><img src="images/about/3.jpg" alt="Vice Chancellor Award for Musammat Ummey Nayma" /></div>
               </div>
             </section>
 <div id="facultyWords"></div>
