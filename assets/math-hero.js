@@ -1,5 +1,5 @@
 /* ===== EDIT THESE ===== */
-const POSTER_IMAGES = ['1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.jpg', '6.jpg', '7.jpg', '8.jpg']; // files in images/posters/
+const POSTER_IMAGES = ['1.webp', '2.webp', '3.webp', '4.webp', '5.webp', '6.webp', '7.webp', '8.webp']; // files in images/posters/
 const HEADING = 'Department of Mathematics';
 const SUBTITLE = 'Chittagong College';
 /* ====================== */
