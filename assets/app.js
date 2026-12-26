@@ -318,7 +318,7 @@
               </div>
             </section>
 <div id="facultyWords"></div>
-<section class="ac"><div class="ac-node">Academic Section</div><div class="ac-line"></div><div class="ac-main"><div class="ac-top">Academic Programs / Academic Structure</div><div class="ac-line"></div><div class="ac-split"><div class="ac-col"><h3>Undergraduate</h3><ol><li>Freshman</li><li>Sophomore</li><li>Junior</li><li>Senior</li></ol></div><div class="ac-col"><h3>Graduate (Masters)</h3><ol><li>1st Year (Masters)</li><li>2nd Year (Masters)</li></ol></div></div></div></section>
+<div id="academicHost"></div>
 
             <section class="animate-rise delay-4">
               <h2 class="premium-grid-title">Explore Key Sections</h2>

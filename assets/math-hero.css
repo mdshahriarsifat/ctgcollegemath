@@ -1,0 +1,13 @@
+/* Hero: everything is prefixed .math-hero */
+.math-hero { position: relative; margin-top: var(--header-total-desktop); height: calc(100vh - var(--header-total-desktop)); height: calc(100svh - var(--header-total-desktop)); min-height: 420px; width: 100%; overflow: hidden; background: radial-gradient(ellipse at 50% 100%, #10182b, #000 65%); pointer-events: none; flex: none; }
+.math-hero + .page-container { margin-top: 0; }
+.math-hero__wall { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1s; }
+.math-hero__wall.math-hero--ready { opacity: 1; }
+.math-hero__shade { position: absolute; inset: 0; background: linear-gradient(#000 4%, rgba(0,0,0,.72) 38%, rgba(0,0,0,.35) 70%, rgba(0,0,0,.15)); }
+.math-hero__text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 20px; color: #fff; text-shadow: 0 4px 30px #000; }
+.math-hero__text .math-hero__title { color: #fff; font: 800 clamp(2rem, 6vw, 5.2rem)/1.1 Inter, system-ui, sans-serif; margin: 0 0 16px; }
+.math-hero__subtitle { font: 600 clamp(.75rem, 1.6vw, 1.1rem) Inter, system-ui, sans-serif; letter-spacing: .38em; text-transform: uppercase; margin: 0; color: #e5e7eb; }
+@media (max-width: 1023px) {
+  .math-hero { margin-top: var(--header-total-mobile); height: calc(100vh - var(--header-total-mobile)); height: calc(100svh - var(--header-total-mobile)); }
+  .math-hero__wall { height: min(100%, max(52vh, 100vw)); }
+}
