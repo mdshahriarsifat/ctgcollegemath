@@ -31,8 +31,9 @@ async function start() {
   $('role').textContent = { [F]: 'Full Admin', [S]: 'Department staff', [C]: 'Notice & Gallery Manager' }[role];
   const tabs = Object.entries(TABLES).filter(([, t]) => t[1].includes(role)).map(([k, t]) => [t[0], () => list(k)]);
   if ([F, C].includes(role)) tabs.push(['Gallery', listGallery]);
+  if ([F, S].includes(role)) tabs.push(['Class routines', listRoutines]);
   if (role !== C) tabs.push(['Results', results], ['Messages', inbox]);
-  if (role === F) tabs.push(['Activity & versions', history]);
+  if (role === F) tabs.push(['Storage insights', storageInsights], ['Activity & versions', history]);
   $('tabs').textContent = '';
   for (const [name, fn] of tabs) btn(name, $('tabs'), async e => { for (const b of $('tabs').children) b.classList.toggle('on', b === e.currentTarget); await fn(); say(''); }, 'alt');
   $('tabs').firstElementChild?.classList.add('on');
@@ -265,6 +266,18 @@ async function manageGalleryPhotos(event) {
       await manageGalleryPhotos(event);
       say('Caption saved.');
     }, 'alt');
+    const orderLabel = el('label', 'Display position (1 = first)', card);
+    const orderInput = el('input', '', orderLabel); orderInput.type = 'number'; orderInput.min = '1'; orderInput.step = '1'; orderInput.value = String(photos.findIndex(item => item.id === photo.id) + 1); orderInput.className = 'gallery-order-input';
+    btn('Save display order', card, async () => {
+      const requested = Number(orderInput.value);
+      if (!Number.isInteger(requested) || requested < 1 || requested > photos.length) throw Error(`Choose a position from 1 to ${photos.length}.`);
+      const reordered = [...photos].filter(item => item.id !== photo.id);
+      reordered.splice(requested - 1, 0, photo);
+      for (let index = 0; index < reordered.length; index++) {
+        ok(await db.from('gallery_photos').update({ sort_order: index }).eq('id', reordered[index].id).select('id').single());
+      }
+      await manageGalleryPhotos(event); say('Photo display order updated.');
+    }, 'alt');
     btn('Delete photo', card, async () => {
       if (!confirm('Delete this photo from the gallery?')) return;
       ok(await db.from('gallery_photos').delete().eq('id', photo.id).select('id'));
@@ -275,21 +288,218 @@ async function manageGalleryPhotos(event) {
   }
 }
 
-async function history() {
-  const rows = ok(await db.from('content_history').select('*').order('id', { ascending: false }).limit(200)), v = view();
-  el('h2', 'Activity log and version history', v);
-  for (const h of rows) {
-    const d = el('details', '', v), o = h.old_data || {}, n = h.new_data || {}, item = n.title || n.name || n.key || n.exam_name || o.title || o.name || o.key || o.exam_name;
-    el('summary', `${new Date(h.at).toLocaleString()} · ${h.actor_name || 'SQL editor'} · ${h.action} ${h.table_name}: ${item}`, d);
-    el('p', `${h.actor_role || ''} ${h.actor_email || ''}`, d);
-    el('pre', Object.keys({ ...o, ...n }).filter(x => JSON.stringify(o[x]) !== JSON.stringify(n[x])).map(x => `${x}\n  before: ${o[x] ?? '—'}\n  after:  ${n[x] ?? '—'}`).join('\n'), d);
-    if (h.table_name === 'exam_sessions') continue;
-    for (const [text, snap] of [['Restore this version', h.new_data], ['Restore the version before this change', h.old_data]]) if (snap) btn(text, d, async () => {
-      if (!confirm(text + '?')) return;
-      ok(await db.from(h.table_name).upsert(snap).select().single()); await history(); say('Restored. The restore is logged too.');
-    }, 'alt');
+async function listRoutines() {
+  if (![F, S].includes(role)) throw Error('You do not have permission to manage class routines.');
+  const rows = ok(await db.from('class_routines').select('*').order('sort_order', { ascending: true }).order('class_name', { ascending: true }));
+  const v = view();
+  el('h2', 'Class routines', v);
+  el('p', 'Manage the PDF routine for each class and academic session. Published entries appear on the public Routine page.', v);
+  btn('+ Add class routine', v, () => editRoutine({}));
+  if (!rows.length) { el('p', 'No class routines have been added yet.', v); return; }
+  const tableWrap = el('div', '', v); tableWrap.className = 'scroll';
+  const table = el('table', '', tableWrap); const head = el('tr', '', el('thead', '', table));
+  ['Class', 'Session / year', 'Status', 'Order', 'Actions'].forEach(label => el('th', label, head));
+  const body = el('tbody', '', table);
+  for (const row of rows) {
+    const tr = el('tr', '', body);
+    el('td', row.class_name, tr); el('td', `${row.session_label}${row.academic_year ? ` · ${row.academic_year}` : ''}`, tr); el('td', row.status, tr); el('td', String(row.sort_order), tr);
+    const actions = el('td', '', tr); btn('Edit', actions, () => editRoutine(row), 'alt');
+    btn('Delete', actions, async () => {
+      if (!confirm(`Delete the routine for ${row.class_name} (${row.session_label})?`)) return;
+      ok(await db.from('class_routines').delete().eq('id', row.id).select('id'));
+      if (row.routine_path) { const { error } = await db.storage.from('department-public').remove([row.routine_path]); if (error) say('Routine record deleted, but its old PDF could not be removed from Storage.'); }
+      await listRoutines(); if (!$('msg').textContent.startsWith('Routine record deleted')) say('Class routine deleted.');
+    }, 'danger');
   }
 }
+
+function editRoutine(row) {
+  if (![F, S].includes(role)) throw Error('You do not have permission to manage class routines.');
+  const v = view(); el('h2', row.id ? 'Edit class routine' : 'Add class routine', v);
+  const form = el('form', '', v);
+  const addField = (label, name, type, value, required = false) => {
+    const wrap = el('label', label, form); const input = el('input', '', wrap); input.type = type; input.name = name; input.value = value ?? ''; input.required = required; return input;
+  };
+  const className = addField('Class / programme name', 'class_name', 'text', row.class_name, true); className.placeholder = 'e.g. Honours 1st Year';
+  const session = addField('Session', 'session_label', 'text', row.session_label, true); session.placeholder = 'e.g. 2024–2025';
+  const year = addField('Academic year (optional)', 'academic_year', 'text', row.academic_year); year.placeholder = 'e.g. 2025';
+  const description = el('label', 'Additional information (optional)', form); const note = el('textarea', '', description); note.rows = 3; note.value = row.description || '';
+  const fileWrap = el('label', 'Upload PDF routine (maximum 25 MB)', form); const file = el('input', '', fileWrap); file.type = 'file'; file.accept = 'application/pdf,.pdf'; file.required = !row.id;
+  if (row.routine_path) {
+    const current = el('a', 'Open current PDF ↗', fileWrap); current.href = db.storage.from('department-public').getPublicUrl(row.routine_path).data.publicUrl; current.target = '_blank'; current.rel = 'noopener';
+    el('small', `Current file: ${row.routine_path}`, fileWrap);
+  }
+  const statusLabel = el('label', 'Publication status', form); const status = el('select', '', statusLabel);
+  for (const [value, label] of [['published','Published (visible publicly)'],['draft','Draft (hidden)'],['archived','Archived (hidden)']]) { const option = el('option', label, status); option.value = value; }
+  status.value = row.status || 'published';
+  const sort = addField('Display order (lower numbers appear first)', 'sort_order', 'number', row.sort_order ?? 0); sort.step = '1';
+  const save = el('button', row.id ? 'Save routine' : 'Create routine', form); save.type = 'submit'; btn('Cancel', form, listRoutines, 'alt');
+  form.onsubmit = guard(async () => {
+    const pdf = file.files?.[0];
+    if (pdf && (pdf.type !== 'application/pdf' || pdf.size > 25 * 1024 * 1024)) throw Error('Choose a PDF file no larger than 25 MB.');
+    if (!row.id && !pdf) throw Error('Please upload the class routine PDF.');
+    let path = row.routine_path || null;
+    if (pdf) {
+      path = `routines/${crypto.randomUUID()}.pdf`;
+      ok(await db.storage.from('department-public').upload(path, pdf, { cacheControl: '3600', upsert: false, contentType: 'application/pdf' }));
+    }
+    const payload = { class_name: className.value.trim(), session_label: session.value.trim(), academic_year: year.value.trim() || null, description: note.value.trim() || null, routine_path: path, status: status.value, sort_order: Number(sort.value) || 0, updated_by: uid, updated_at: new Date().toISOString() };
+    if (!payload.class_name || !payload.session_label) throw Error('Class name and session are required.');
+    if (!row.id) payload.created_by = uid;
+    try {
+      const query = row.id ? db.from('class_routines').update(payload).eq('id', row.id) : db.from('class_routines').insert(payload);
+      ok(await query.select().single());
+    } catch (error) {
+      if (pdf && path) await db.storage.from('department-public').remove([path]);
+      throw error;
+    }
+    if (pdf && row.routine_path) await db.storage.from('department-public').remove([row.routine_path]);
+    await listRoutines(); say('Class routine saved.');
+  });
+}
+
+function formatStorageBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ['KB','MB','GB','TB']; let value = bytes / 1024, index = 0;
+  while (value >= 1024 && index < units.length - 1) { value /= 1024; index++; }
+  return `${value.toFixed(value >= 100 ? 0 : value >= 10 ? 1 : 2)} ${units[index]}`;
+}
+
+async function scanStorageBucket(bucket) {
+  const storage = db.storage.from(bucket), queue = [''], files = [];
+  while (queue.length) {
+    const folder = queue.shift(); let offset = 0;
+    while (true) {
+      const entries = ok(await storage.list(folder, { limit: 500, offset, sortBy: { column: 'name', order: 'asc' } })) || [];
+      for (const entry of entries) {
+        const path = folder ? `${folder}/${entry.name}` : entry.name;
+        if (entry.id == null || !entry.metadata) {
+          if (entry.name && !entry.name.startsWith('.')) queue.push(path);
+        } else {
+          const size = Number(entry.metadata.size ?? entry.metadata.contentLength ?? 0);
+          files.push({ path, size: Number.isFinite(size) ? size : 0, bucket });
+        }
+      }
+      if (entries.length < 500) break;
+      offset += entries.length;
+    }
+  }
+  return files;
+}
+
+async function storageInsights() {
+  if (role !== F) throw Error('Storage insights are restricted to Super Admins.');
+  const v = view(); el('h2', 'Storage insights', v);
+  el('p', 'Live inventory of files in the department’s Supabase Storage buckets. Usage is grouped by storage folder, which maps to website content areas.', v);
+  const summary = el('div', '', v); summary.className = 'storage-summary-grid';
+  const chart = el('div', '', v); chart.className = 'storage-insights-layout';
+  const left = el('section', '', chart); left.className = 'storage-panel';
+  const right = el('section', '', chart); right.className = 'storage-panel';
+  el('h3', 'Usage by content area', left);
+  el('h3', 'Bucket distribution', right);
+  const capForm = el('form', '', right); capForm.className = 'storage-capacity-form';
+  el('p', 'Enter the total storage allowance shown in your Supabase plan. The remaining figure below is calculated against this configured allowance; Supabase controls the actual quota.', capForm);
+  const capLabel = el('label', 'Configured project allowance (GB)', capForm); const capInput = el('input', '', capLabel); capInput.type = 'number'; capInput.min = '0.01'; capInput.step = '0.01'; capInput.placeholder = 'e.g. 1';
+  const saveCap = el('button', 'Save allowance', capForm); saveCap.type = 'submit';
+  const refresh = btn('↻ Refresh storage scan', v, async () => runScan(), 'alt');
+  const feedback = el('p', 'Scanning storage inventory…', v); feedback.className = 'storage-scan-status';
+
+  const settingsResult = await db.from('site_settings').select('settings').eq('id', 'global').maybeSingle();
+  const settingsRow = ok(settingsResult); const settings = settingsRow?.settings || {};
+  capInput.value = settings.storage_capacity_gb ?? '';
+  capForm.onsubmit = guard(async () => {
+    const allowance = Number(capInput.value);
+    if (!Number.isFinite(allowance) || allowance <= 0) throw Error('Enter a storage allowance greater than zero.');
+    const merged = { ...settings, storage_capacity_gb: allowance };
+    ok(await db.from('site_settings').upsert({ id: 'global', settings: merged, updated_by: uid, updated_at: new Date().toISOString() }).select().single());
+    settings.storage_capacity_gb = allowance; await runScan(); say('Storage allowance saved.');
+  });
+  async function runScan() {
+    if (role !== F) throw Error('Storage insights are restricted to Super Admins.');
+    refresh.disabled = true; feedback.textContent = 'Scanning public and private storage buckets…';
+    try {
+      const files = (await Promise.all(['department-public','department-private'].map(scanStorageBucket))).flat();
+      const total = files.reduce((sum, file) => sum + file.size, 0);
+      const publicBytes = files.filter(file => file.bucket === 'department-public').reduce((sum, file) => sum + file.size, 0);
+      const privateBytes = files.filter(file => file.bucket === 'department-private').reduce((sum, file) => sum + file.size, 0);
+      const allowanceGB = Number(settings.storage_capacity_gb) || 0;
+      const allowance = allowanceGB * 1024 ** 3;
+      const remaining = allowance ? Math.max(0, allowance - total) : null;
+      summary.textContent = '';
+      const metric = (label, value, note) => { const tile = el('article', '', summary); tile.className = 'storage-metric'; el('span', label, tile); el('strong', value, tile); el('small', note, tile); };
+      metric('Files inventoried', String(files.length), 'Across public and private buckets');
+      metric('Storage currently used', formatStorageBytes(total), 'Based on file metadata returned by Storage');
+      metric('Public bucket', formatStorageBytes(publicBytes), 'Public website assets and routines');
+      metric('Private bucket', formatStorageBytes(privateBytes), 'Staff-only files');
+      metric('Remaining vs. allowance', allowance ? (allowance >= total ? formatStorageBytes(allowance - total) : `Over by ${formatStorageBytes(total - allowance)}`) : 'Not configured', allowance ? `${(allowanceGB).toFixed(2)} GB configured` : 'Set your plan allowance below');
+      const categories = new Map();
+      for (const file of files) {
+        const first = file.path.includes('/') ? file.path.split('/')[0] : 'root';
+        const labels = { gallery: 'Gallery', routines: 'Class routines', notices: 'Notices', teachers: 'Faculty & staff', results: 'Results', academics: 'Academics', research: 'Research', resources: 'Resources', words: 'Faculty messages', root: 'Root / other assets' };
+        const label = labels[first] || `${first.charAt(0).toUpperCase()}${first.slice(1)}`;
+        categories.set(label, (categories.get(label) || 0) + file.size);
+      }
+      left.querySelectorAll('.storage-chart-list').forEach(node => node.remove());
+      const catList = el('div', '', left); catList.className = 'storage-chart-list';
+      const max = Math.max(1, ...categories.values());
+      [...categories.entries()].sort((a,b) => b[1] - a[1]).forEach(([label, bytes]) => {
+        const row = el('div', '', catList); row.className = 'storage-bar-row';
+        const top = el('div', '', row); top.className = 'storage-bar-labels'; el('span', label, top); el('strong', formatStorageBytes(bytes), top);
+        const bar = el('div', '', row); bar.className = 'storage-bar-track'; const fill = el('span', '', bar); fill.style.width = `${Math.max(1, bytes / max * 100)}%`;
+      });
+      left.querySelectorAll('.storage-largest-files').forEach(node => node.remove());
+      const largest = el('div', '', left); largest.className = 'storage-largest-files';
+      el('h3', 'Largest files', largest);
+      const topFiles = [...files].sort((a,b) => b.size - a.size).slice(0, 6);
+      if (!topFiles.length) el('p', 'No uploaded files were found.', largest);
+      for (const file of topFiles) {
+        const item = el('div', '', largest); item.className = 'storage-top-file';
+        el('span', file.path, item); el('strong', formatStorageBytes(file.size), item);
+      }
+      const donut = right.querySelector('.storage-donut-wrap') || el('div', '', right); donut.className = 'storage-donut-wrap'; donut.textContent = '';
+      const pct = total ? publicBytes / total * 100 : 50;
+      const ring = el('div', '', donut); ring.className = 'storage-donut'; ring.style.background = `conic-gradient(#176b53 0 ${pct}%, #d8e5eb ${pct}% 100%)`;
+      const center = el('div', '', ring); center.className = 'storage-donut-center'; el('strong', formatStorageBytes(total), center); el('span', 'Total', center);
+      const key = el('div', '', donut); key.className = 'storage-donut-key';
+      const pub = el('span', '', key); pub.textContent = `Public · ${formatStorageBytes(publicBytes)}`;
+      const priv = el('span', '', key); priv.textContent = `Private · ${formatStorageBytes(privateBytes)}`;
+      feedback.textContent = `Last scanned ${new Date().toLocaleString()} · ${files.length} files inspected.`;
+      if (!files.length) feedback.textContent += ' If you expected files here, check the Storage list permissions.';
+    } finally { refresh.disabled = false; }
+  }
+  await runScan();
+}
+
+async function history() {
+  if (role !== F) throw Error('Activity logs and version history are restricted to Super Admins.');
+  const [auditResult, revisionsResult] = await Promise.all([
+    db.from('audit_logs').select('id,actor_id,action,entity_type,entity_id,summary,created_at').order('created_at', { ascending: false }).limit(150),
+    db.from('page_revisions').select('id,slug,title,status,sections,changed_by,changed_at,created_at').order('changed_at', { ascending: false }).limit(100)
+  ]);
+  const auditRows = ok(auditResult) || [], revisions = ok(revisionsResult) || [], v = view();
+  el('h2', 'Activity & version history', v);
+  el('p', 'Restricted Super Admin records. Activity is read from the protected audit log; page versions are read from the protected revision table.', v);
+  el('h3', `Recent activity (${auditRows.length})`, v);
+  if (!auditRows.length) el('p', 'No recorded activity is available yet.', v);
+  for (const item of auditRows) {
+    const details = el('details', '', v);
+    const date = new Date(item.created_at).toLocaleString();
+    el('summary', `${date} · ${item.action} · ${item.entity_type}${item.entity_id ? ` · ${item.entity_id}` : ''}`, details);
+    el('p', item.summary || 'No additional details.', details);
+    if (item.actor_id) el('small', `Actor ID: ${item.actor_id}`, details);
+  }
+  el('h3', `Page versions (${revisions.length})`, v);
+  if (!revisions.length) el('p', 'No page revisions are available yet. Page revisions are created when a managed page is updated.', v);
+  for (const revision of revisions) {
+    const details = el('details', '', v);
+    el('summary', `${new Date(revision.changed_at || revision.created_at).toLocaleString()} · ${revision.title} (${revision.slug})`, details);
+    el('p', `Publication status: ${revision.status || '—'} · Previous page content snapshot`, details);
+    const pre = el('pre', '', details);
+    pre.textContent = JSON.stringify(revision.sections || {}, null, 2);
+  }
+}
+
 async function inbox() {
   const rows = ok(await db.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(100)), v = view();
   el('h2', 'Student messages', v); if (!rows.length) el('p', 'No messages yet.', v);

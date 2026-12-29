@@ -18,8 +18,7 @@
       <section class="hf-gallery-section" aria-label="Department event photo gallery">
         <div class="hf-gallery-inner">
           <header class="hf-header">
-            <h1>Department Gallery</h1>
-            <p>Hover over any event stack to fan out the photos. Click a stack to open all photos from that event in a popup view.</p>
+            <h1>স্মৃতির পাতা</h1>
           </header>
           <div class="hf-piles-grid" id="hfPilesGrid" aria-live="polite">
             <div class="hf-empty-state">Loading gallery…</div>

@@ -49,7 +49,7 @@
  title: 'Notice',
  intro: 'Official notices from the department.',
           image: IMAGES[1],
-          items: ['Routine']
+          items: ['All notices']
         },
         academics: {
  title: 'Academics',
@@ -95,6 +95,33 @@
       const searchInput = document.getElementById('drawerSearchInput');
       const searchResultsEl = document.getElementById('drawerSearchResults');
 
+      // Dedicated class-routine shortcut, available throughout the public site.
+      function ensureRoutineNavigation() {
+        const addLink = (container, selector, className) => {
+          if (!container || container.querySelector('[data-routine-shortcut]')) return;
+          const link = document.createElement('a');
+          link.href = 'routine.html';
+          link.className = className;
+          link.textContent = 'Routine';
+          link.setAttribute('data-routine-shortcut', 'true'); link.setAttribute('data-route-link', 'routine');
+          if (document.body.dataset.page === 'routine') link.setAttribute('aria-current', 'page');
+          const anchor = container.querySelector(selector);
+          if (anchor) anchor.after(link); else container.append(link);
+        };
+        addLink(document.querySelector('.desktop-nav-links'), '[data-route-link="notice"]', 'nav-rect-btn');
+        addLink(document.querySelector('.drawer-mobile-quicklinks'), '[data-route-link="notice"]', '');
+        const footerList = Array.from(document.querySelectorAll('.footer-col')).find(col => /Quick Access/i.test(col.querySelector('h4')?.textContent || '') )?.querySelector('.footer-links-list');
+        if (footerList && !footerList.querySelector('[data-routine-shortcut]')) {
+          const item = document.createElement('li');
+          const link = document.createElement('a');
+          link.href = 'routine.html'; link.textContent = 'Class Routines'; link.setAttribute('data-routine-shortcut', 'true'); link.setAttribute('data-route-link', 'routine');
+          item.append(link);
+          const noticeLink = Array.from(footerList.querySelectorAll('a')).find(a => /Notice Board/i.test(a.textContent || ''));
+          if (noticeLink?.parentElement) noticeLink.parentElement.after(item); else footerList.append(item);
+        }
+      }
+      ensureRoutineNavigation();
+
       let autoCollapseTimer = null;
       let lastMobileToggleTime = 0;
       let lastScrollY = window.scrollY;
@@ -120,6 +147,7 @@
           }
         });
         index.push({ type: 'Page', title: '360° Virtual Tour', subtitle: 'Interactive campus tour', sectionKey: 'virtual-tour', subItem: null });
+        index.push({ type: 'Page', title: 'Class Routines', subtitle: 'Class-wise PDF examination routines', sectionKey: 'routine', subItem: null });
         TICKER_NOTICES.forEach(n => {
           index.push({ type: 'Notice', title: n, subtitle: 'Official Notice Board', sectionKey: 'notice', subItem: null });
         });
@@ -774,9 +802,9 @@
       function navigateToRoute(route, subItem = null) {
         setMenuState(false);
         const r = (route || '').replace(/^#\/?/, '') || 'home';
-        const key = (r === 'virtual-tour' || r === 'gallery' || r === 'alumni' || r === 'portal' || SECTIONS[r]) ? r : 'home';
+        const key = (r === 'virtual-tour' || r === 'gallery' || r === 'routine' || r === 'alumni' || r === 'portal' || SECTIONS[r]) ? r : 'home';
         if (key !== document.body.dataset.page) { location.href = (key === 'home' ? 'index' : key) + '.html' + (subItem ? '#' + encodeURIComponent(subItem) : ''); return; }
-        if (key === 'alumni' || key === 'portal') { currentRouteState = {}; pageContainer.innerHTML = `<section style="max-width:760px;margin:48px auto;padding:48px 24px;text-align:center;background:#fff;border:2px dashed #007A33;border-radius:18px;color:#061E45"><div style="font-size:48px">🚧</div><h1>${key === 'alumni' ? 'Alumni' : 'Student Portal'}</h1><p><strong>Under construction.</strong> This page will be available soon.</p><p><a href="index.html" style="color:#007A33">Back to Home</a></p></section>`; } else if (key === 'gallery') { currentRouteState = {}; pageContainer.innerHTML = '<div id="galleryRoot"></div>'; window.dispatchEvent(new CustomEvent('ccmc:gallery-mount')); } else if (key === 'home') renderHomePage(); else if (key === 'virtual-tour') renderVirtualTourPage(); else renderSectionPage(key, subItem);
+        if (key === 'alumni' || key === 'portal') { currentRouteState = {}; pageContainer.innerHTML = `<section style="max-width:760px;margin:48px auto;padding:48px 24px;text-align:center;background:#fff;border:2px dashed #007A33;border-radius:18px;color:#061E45"><div style="font-size:48px">🚧</div><h1>${key === 'alumni' ? 'Alumni' : 'Student Portal'}</h1><p><strong>Under construction.</strong> This page will be available soon.</p><p><a href="index.html" style="color:#007A33">Back to Home</a></p></section>`; } else if (key === 'gallery') { currentRouteState = {}; pageContainer.innerHTML = '<div id="galleryRoot"></div>'; window.dispatchEvent(new CustomEvent('ccmc:gallery-mount')); } else if (key === 'routine') { currentRouteState = {}; pageContainer.innerHTML = '<div id="routineRoot"></div>'; updateActiveNavLinks('routine'); window.dispatchEvent(new CustomEvent('ccmc:routine-mount')); } else if (key === 'home') renderHomePage(); else if (key === 'virtual-tour') renderVirtualTourPage(); else renderSectionPage(key, subItem);
         resetScrollToTop();
       }
 

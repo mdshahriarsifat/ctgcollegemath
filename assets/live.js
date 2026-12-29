@@ -54,37 +54,75 @@ addEventListener('hashchange', () => location.reload());
   const main = document.getElementById('pageContainer');
   const add = () => {
     const card = document.getElementById('sectionContentCard');
-    if (!card || card.querySelector('#contact') || card.querySelector('h1')?.textContent !== 'Contact Us') return;
-    const box = el('section'); box.id = 'contact'; card.querySelector('.content-banner').after(box);
-    el('h2', 'Visit the department', box);
-    el('p', 'Department of Mathematics, Chittagong College, College Road, Chawkbazar, Chattogram, Bangladesh', box);
-    el('p', 'For admission, examinations, certificates and other enquiries, visit the department office during college working hours. Bring your student ID or academic documents.', box);
-    for (const [label, href] of [['Get directions', 'https://www.google.com/maps/search/?api=1&query=Chittagong+College+Chawkbazar'], ['Read notices', 'notice.html'], ['Check results', 'results.html'], ['Meet the faculty', 'faculty-staff.html']]) {
-      const a = el('a', label, box); a.href = href; a.className = 'btn-outline-navy'; a.style.cssText = 'display:inline-block;margin:4px 8px 4px 0;text-decoration:none';
-    }
-    const form = el('form', '', box);
-    el('h2', 'Send us your question', form);
-    const css = 'display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:11px;font:inherit;border:1px solid #cbd5e1;border-radius:8px';
-    for (const [name, label, type, max, required] of [['name','Your name','text',100,true],['email','Email','email',150,true],['phone','Phone (optional)','tel',30],['subject','Subject','text',150,true],['message','Your question','textarea',2000,true],['website','Leave this empty','text',100]]) {
-      const i = el(type === 'textarea' ? 'textarea' : 'input', '', form);
-      if (type === 'textarea') i.rows = 5; else i.type = type;
-      i.name = name; i.placeholder = i.ariaLabel = label; i.maxLength = max; i.required = !!required; i.style.cssText = css;
-      if (name === 'website') { i.style.display = 'none'; i.tabIndex = -1; i.autocomplete = 'off'; }
-    }
-    const send = el('button', 'Send message', form); send.className = 'btn-outline-navy';
-    const status = el('p', '', form); status.setAttribute('role', 'status');
-    form.onsubmit = async e => {
-      e.preventDefault(); const { website, ...data } = Object.fromEntries(new FormData(form));
-      if (website) return;
-      send.disabled = true; status.textContent = 'Sending…';
-      const { error } = await db.from('contact_messages').insert(data);
-      send.disabled = false;
-      if (error) return void (status.textContent = 'Your message could not be sent. Please try again or visit the office.');
-      form.reset(); status.textContent = 'Thank you. Your message has been sent to the department.';
+    if (!card || card.querySelector('[data-contact-panel]') || card.querySelector('h1')?.textContent !== 'Contact Us') return;
+    const box = el('section'); box.id = 'Contact Us'; box.className = 'contact-experience'; box.dataset.contactPanel = 'true';
+    card.querySelector('.content-banner').after(box);
+
+    const intro = el('div', '', box); intro.className = 'contact-intro';
+    const kicker = el('span', 'WE WOULD BE GLAD TO HEAR FROM YOU', intro); kicker.className = 'contact-kicker';
+    el('h2', 'How can we help?', intro);
+    el('p', 'Send your question or enquiry to the Department of Mathematics. The department office will review your message and respond using the email address you provide.', intro);
+
+    const layout = el('div', '', box); layout.className = 'contact-layout';
+    const formCard = el('div', '', layout); formCard.className = 'contact-form-card';
+    const formHead = el('div', '', formCard); formHead.className = 'contact-form-head';
+    el('h3', 'Send a message', formHead);
+    el('p', 'Fields marked with * are required.', formHead);
+    const form = el('form', '', formCard); form.className = 'contact-form';
+    const grid = el('div', '', form); grid.className = 'contact-fields-grid';
+    const field = (parent, name, label, type, max, required = false, placeholder = '') => {
+      const wrap = el('label', '', parent); wrap.className = 'contact-field';
+      const caption = el('span', label + (required ? ' *' : ''), wrap);
+      const input = el(type === 'textarea' ? 'textarea' : 'input', '', wrap);
+      if (type === 'textarea') { input.rows = 5; input.maxLength = max; } else { input.type = type; input.maxLength = max; }
+      input.name = name; input.placeholder = placeholder; input.required = required; input.autocomplete = name === 'email' ? 'email' : name === 'name' ? 'name' : name === 'phone' ? 'tel' : 'off';
+      if (required) input.setAttribute('aria-required','true');
+      return input;
     };
-    const map = el('iframe', '', box); map.src = 'https://www.google.com/maps?q=Chittagong+College&output=embed'; map.title = 'Map of Chittagong College'; map.loading = 'lazy'; map.style.cssText = 'width:100%;height:320px;border:0;margin-top:12px';
+    field(grid, 'name', 'Your name', 'text', 100, true, 'Enter your full name');
+    field(grid, 'email', 'Email address', 'email', 150, true, 'you@example.com');
+    field(grid, 'phone', 'Phone number (optional)', 'tel', 30, false, 'A number we can reach you on');
+    field(grid, 'subject', 'Subject', 'text', 150, true, 'What is your message about?');
+    const message = field(form, 'message', 'Your message', 'textarea', 2000, true, 'Write your question or enquiry here…'); message.classList.add('contact-message-input');
+    const hidden = field(form, 'website', 'Leave this field empty', 'text', 100, false, ''); hidden.tabIndex = -1; hidden.autocomplete = 'off'; hidden.className = 'contact-honeypot'; hidden.setAttribute('aria-hidden','true'); hidden.parentElement.hidden = true;
+    const actions = el('div', '', form); actions.className = 'contact-form-actions';
+    const send = el('button', '', actions); send.type = 'submit'; send.className = 'contact-send-button';
+    el('span', 'Send message', send); el('span', '→', send).setAttribute('aria-hidden','true');
+    el('p', 'Your details will only be used to respond to this enquiry.', actions).className = 'contact-privacy-note';
+    const status = el('div', '', form); status.className = 'contact-form-status'; status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
+
+    const aside = el('aside', '', layout); aside.className = 'contact-side-card';
+    el('span', 'DEPARTMENT OFFICE', aside).className = 'contact-kicker';
+    el('h3', 'Visit the department', aside);
+    const address = el('p', 'Department of Mathematics, Chittagong College, College Road, Chawkbazar, Chattogram 4203, Bangladesh', aside); address.className = 'contact-address';
+    const links = el('div', '', aside); links.className = 'contact-quick-links';
+    for (const [label, href] of [['Get directions', 'https://www.google.com/maps/search/?api=1&query=Chittagong+College+Chawkbazar'], ['Read notices', 'notice.html'], ['Check results', 'results.html'], ['Meet the faculty', 'faculty-staff.html']]) {
+      const a = el('a', label + ' ↗', links); a.href = href; if (href.startsWith('http')) { a.target = '_blank'; a.rel = 'noopener'; }
+    }
+    const mapWrap = el('div', '', aside); mapWrap.className = 'contact-map-wrap';
+    const map = el('iframe', '', mapWrap); map.src = 'https://www.google.com/maps?q=Chittagong+College&output=embed'; map.title = 'Map of Chittagong College'; map.loading = 'lazy'; map.referrerPolicy = 'no-referrer-when-downgrade';
+
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      if (data.website) return;
+      delete data.website;
+      data.name = String(data.name || '').trim(); data.email = String(data.email || '').trim();
+      data.phone = String(data.phone || '').trim() || null; data.subject = String(data.subject || '').trim(); data.message = String(data.message || '').trim();
+      if (!data.name || !data.email || !data.subject || !data.message) { status.textContent = 'Please complete all required fields.'; status.className = 'contact-form-status is-error'; return; }
+      send.disabled = true; send.firstChild.textContent = 'Sending…'; status.textContent = '';
+      try {
+        const { error } = await db.from('contact_messages').insert(data);
+        if (error) throw error;
+        form.reset(); status.textContent = 'Thank you. Your message has been sent to the department office.'; status.className = 'contact-form-status is-success';
+      } catch (error) {
+        console.error('Contact message could not be submitted:', error);
+        status.textContent = 'Your message could not be sent right now. Please try again later or contact the department office directly.'; status.className = 'contact-form-status is-error';
+      } finally { send.disabled = false; send.firstChild.textContent = 'Send message'; }
+    };
+    if (decodeURIComponent(location.hash.slice(1)) === 'Contact Us') requestAnimationFrame(() => box.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
-  new MutationObserver(add).observe(main, { childList: true }); add();
+  new MutationObserver(add).observe(main, { childList: true, subtree: true }); add();
 })();
 
 (async () => {
