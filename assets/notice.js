@@ -138,7 +138,7 @@
     const { data, error } = await db.from('notices').select('title,body,category,file_path,published_on,expires_on').eq('status', 'published').order('published_on', { ascending: false }).order('created_at', { ascending: false }).limit(1000);
     loaded = true; failed = !!error;
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
-    all = (data || []).filter(item => (!item.expires_on || item.expires_on >= today) && !(item.category || '').startsWith('Routine')).map((item, index) => ({ ...item, no: index + 1 }));
+    all = (data || []).filter(item => (!item.expires_on || item.expires_on >= today) && !(item.category || '').toLowerCase().startsWith('routine')).map((item, index) => ({ ...item, no: index + 1 }));
     document.getElementById('noticeRoot')?.drawNotices?.();
   })();
 })();

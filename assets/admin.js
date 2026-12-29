@@ -3,6 +3,8 @@ const ok = ({ data, error }) => { if (error) throw error; return data; };
 const guard = fn => async e => { e?.preventDefault(); say('Working…'); try { await fn(e); } catch (x) { say(x.message); } };
 const btn = (text, parent, fn, cls) => { const b = el('button', text, parent); b.type = 'button'; if (cls) b.className = cls; b.onclick = guard(fn); return b; };
 let role = '', uid = '';
+let knownNoticeCategories = [];
+
 const who = () => ({ email: $('who').value.trim() });
 $('login').onsubmit = guard(async () => { ok(await db.auth.signInWithPassword({ ...who(), password: $('pw').value })); await start(); });
 $('forgot').onclick = guard(async () => {
@@ -19,7 +21,7 @@ $('out').onclick = async () => { await db.auth.signOut(); location.reload(); };
 
 const F = 'super_admin', S = 'department_staff', C = 'content_editor';
 const TABLES = {
-  notices: ['Notices', [F, S, C], 'title', ['title', 'body:area', ['category:', 'Routine', ...['Honours 1st Year','Honours 2nd Year','Honours 3rd Year','Honours 4th Year','Masters 1st Year','Masters 2nd Year'].map(c => 'Routine - ' + c)].join(',').replace(':,', ':,'), 'status:published,draft,archived', 'published_on:date', 'file_path:file']],
+  notices: ['Notices', [F, S, C], 'title', ['title', 'body:area', 'category', 'status:published,draft,archived', 'published_on:date', 'file_path:file']],
   teachers: ['Teachers', [F], 'name', ['name', 'role', 'id_no', 'joined', 'details:area', 'row_no:number', 'sort:number', 'photo:file']],
   site_text: ['Website text', [F], 'key', ['key:' + ['welcome', 'about', ...Object.keys(INTRO), ...Object.keys(TEXT).filter(k => !(k in INTRO))].join(','), 'value:area']]
 };
@@ -42,6 +44,13 @@ async function start() {
 const view = () => { $('view').textContent = ''; return $('view'); };
 async function list(k) {
   const [title, , label] = TABLES[k], rows = ok(await db.from(k).select('*').limit(500)), v = view();
+  if (k === 'notices') {
+    const categoryRows = ok(await db.from('notice_categories').select('name').order('name', { ascending: true })) || [];
+    knownNoticeCategories = [...new Set([
+      ...categoryRows.map(item => (item.name || '').trim()),
+      ...rows.map(row => (row.category || '').trim())
+    ].filter(category => category && !/^routine/i.test(category)))].sort((a, b) => a.localeCompare(b));
+  }
   el('h2', title, v); btn('+ Add new', v, () => edit(k, {}));
   const table = el('table', '', el('div', '', v)); table.parentNode.className = 'scroll';
   const head = el('tr', '', table); el('th', 'Item', head); el('th', 'Actions', head);
@@ -56,9 +65,18 @@ function edit(k, row) {
   const v = view(), form = el('form', '', v), inputs = {}; say('');
   for (const spec of TABLES[k][3]) {
     const [name, type = 'text'] = spec.split(':'), wrap = el('label', name.replace('_', ' '), form), options = spec.includes(',');
-    const i = el(type === 'area' ? 'textarea' : options ? 'select' : 'input', '', wrap); inputs[name] = i;
-    if (options) for (const o of type.split(',')) el('option', o || 'Notice', i).value = o; else if (type !== 'area') i.type = type; else i.rows = 6;
-    if (type !== 'file') i.value = row[name] ?? (options ? type.split(',')[0] : name === 'published_on' ? new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' }) : '');
+    let i;
+    if (k === 'notices' && name === 'category') {
+      i = el('input', '', wrap); i.type = 'text'; i.setAttribute('list', 'noticeCategorySuggestions');
+      const suggestions = el('datalist', '', form); suggestions.id = 'noticeCategorySuggestions';
+      ['General', ...knownNoticeCategories].filter((value, index, all) => all.indexOf(value) === index).forEach(value => { const option = el('option', '', suggestions); option.value = value; });
+      i.placeholder = 'Choose an existing category or type a new one';
+    } else {
+      i = el(type === 'area' ? 'textarea' : options ? 'select' : 'input', '', wrap);
+      if (options) for (const o of type.split(',')) el('option', o || 'Notice', i).value = o; else if (type !== 'area') i.type = type; else i.rows = 6;
+    }
+    inputs[name] = i;
+    if (type !== 'file') i.value = row[name] ?? (options ? type.split(',')[0] : name === 'category' && k === 'notices' ? 'General' : name === 'published_on' ? new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' }) : '');
     else if (row[name]) el('small', 'Current file: ' + row[name], wrap);
     i.required = ['title', 'name', 'key', 'value'].includes(name);
   }
@@ -72,7 +90,16 @@ function edit(k, row) {
       data[name] = `${k}/${crypto.randomUUID()}.${file.name.split('.').pop().toLowerCase()}`;
       ok(await db.storage.from('department-public').upload(data[name], file));
     }
-    if (k === 'notices') { data.body ??= ''; if (!row.id) data.created_by = uid; }
+    if (k === 'notices') {
+      data.body ??= '';
+      data.category = (inputs.category.value || '').trim() || 'General';
+      if (/^routine(?:\b|[-\s/])/i.test(data.category)) throw Error('Routine is managed separately under Class routines. Choose another notice category.');
+      if (!row.id) data.created_by = uid;
+      if (!knownNoticeCategories.includes(data.category)) {
+        ok(await db.from('notice_categories').upsert({ name: data.category, created_by: uid }, { onConflict: 'name', ignoreDuplicates: true }).select('name'));
+        knownNoticeCategories.push(data.category);
+      }
+    }
     const q = row.id ? db.from(k).update(data).eq('id', row.id) : k === 'site_text' ? db.from(k).upsert(data, { onConflict: 'key' }) : db.from(k).insert(data);
     ok(await q.select().single()); await list(k); say('Saved.');
   });
@@ -471,15 +498,63 @@ async function storageInsights() {
   await runScan();
 }
 
+async function restoreRevision(revision) {
+  if (role !== F) throw Error('Only Super Admin can restore page versions.');
+  if (!revision.page_id) throw Error('This saved version does not contain a page reference and cannot be restored automatically.');
+  const page = ok(await db.from('pages').select('id,slug,title').eq('id', revision.page_id).maybeSingle());
+  if (!page) throw Error(`The original page record for ${revision.slug} no longer exists.`);
+  const confirmed = confirm(`Restore this version of "${revision.title}" from ${new Date(revision.changed_at || revision.created_at).toLocaleString()}?\n\nThe current page content will first be saved as a new version, so you can restore it later.`);
+  if (!confirmed) return;
+  ok(await db.from('pages').update({
+    title: revision.title,
+    status: revision.status,
+    sections: revision.sections,
+    updated_by: uid,
+    updated_at: new Date().toISOString()
+  }).eq('id', revision.page_id).select('id').single());
+  say(`Restored "${revision.title}". The state replaced by this restore was saved in version history.`);
+  await history();
+}
+
 async function history() {
   if (role !== F) throw Error('Activity logs and version history are restricted to Super Admins.');
-  const [auditResult, revisionsResult] = await Promise.all([
+  const [auditResult, revisionsResult, settingsResult] = await Promise.all([
     db.from('audit_logs').select('id,actor_id,action,entity_type,entity_id,summary,created_at').order('created_at', { ascending: false }).limit(150),
-    db.from('page_revisions').select('id,slug,title,status,sections,changed_by,changed_at,created_at').order('changed_at', { ascending: false }).limit(100)
+    db.from('page_revisions').select('id,page_id,slug,title,status,sections,changed_by,changed_at,created_at').order('changed_at', { ascending: false }).limit(100),
+    db.from('site_settings').select('settings').eq('id', 'global').maybeSingle()
   ]);
-  const auditRows = ok(auditResult) || [], revisions = ok(revisionsResult) || [], v = view();
+  const auditRows = ok(auditResult) || [], revisions = ok(revisionsResult) || [], settingsRow = ok(settingsResult), v = view();
   el('h2', 'Activity & version history', v);
-  el('p', 'Restricted Super Admin records. Activity is read from the protected audit log; page versions are read from the protected revision table.', v);
+  el('p', 'This area is restricted to Super Admins. Page restores create a fresh snapshot of the current state before replacing it.', v);
+
+  const retentionPanel = el('section', '', v); retentionPanel.className = 'history-retention-panel';
+  el('h3', 'Automatic activity-log cleanup', retentionPanel);
+  el('p', 'Choose how long audit activity is retained. A daily database job removes older audit-log rows; page version snapshots are preserved.', retentionPanel);
+  const settingForm = el('form', '', retentionPanel); settingForm.className = 'history-retention-form';
+  const retentionLabel = el('label', 'Keep activity for', settingForm);
+  const retention = el('select', '', retentionLabel);
+  for (const days of [30, 60, 90, 180, 365, 730, 1095]) { const option = el('option', `${days} days`, retention); option.value = String(days); }
+  const currentSettings = settingsRow?.settings || {};
+  retention.value = String([30, 60, 90, 180, 365, 730, 1095].includes(Number(currentSettings.activity_log_retention_days)) ? Number(currentSettings.activity_log_retention_days) : 365);
+  const saveRetentionSetting = async () => {
+    const latest = ok(await db.from('site_settings').select('settings').eq('id', 'global').maybeSingle());
+    const merged = { ...(latest?.settings || {}), activity_log_retention_days: Number(retention.value) };
+    ok(await db.from('site_settings').upsert({ id: 'global', settings: merged, updated_by: uid, updated_at: new Date().toISOString() }, { onConflict: 'id' }).select('id').single());
+  };
+  const saveRetention = el('button', 'Save retention period', settingForm); saveRetention.type = 'submit';
+  settingForm.onsubmit = guard(async () => {
+    await saveRetentionSetting();
+    say(`Activity logs will be retained for ${retention.value} days. The scheduled cleanup runs daily when Supabase Cron is enabled.`);
+  });
+  btn('Run cleanup now', retentionPanel, async () => {
+    if (!confirm(`Permanently delete activity-log records older than ${retention.value} days? Page version history will remain.`)) return;
+    await saveRetentionSetting();
+    const removed = ok(await db.rpc('prune_old_activity_logs'));
+    say(`Cleanup complete. ${Number(removed) || 0} old activity record(s) removed.`);
+    await history();
+  }, 'alt');
+  el('small', 'Note: this clears database audit records, not photos or PDFs in Supabase Storage. Version history is deliberately kept for restoring pages.', retentionPanel);
+
   el('h3', `Recent activity (${auditRows.length})`, v);
   if (!auditRows.length) el('p', 'No recorded activity is available yet.', v);
   for (const item of auditRows) {
@@ -497,6 +572,7 @@ async function history() {
     el('p', `Publication status: ${revision.status || '—'} · Previous page content snapshot`, details);
     const pre = el('pre', '', details);
     pre.textContent = JSON.stringify(revision.sections || {}, null, 2);
+    btn('Restore this version', details, () => restoreRevision(revision), 'alt');
   }
 }
 

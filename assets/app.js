@@ -95,32 +95,80 @@
       const searchInput = document.getElementById('drawerSearchInput');
       const searchResultsEl = document.getElementById('drawerSearchResults');
 
-      // Dedicated class-routine shortcut, available throughout the public site.
-      function ensureRoutineNavigation() {
-        const addLink = (container, selector, className) => {
-          if (!container || container.querySelector('[data-routine-shortcut]')) return;
-          const link = document.createElement('a');
-          link.href = 'routine.html';
-          link.className = className;
-          link.textContent = 'Routine';
-          link.setAttribute('data-routine-shortcut', 'true'); link.setAttribute('data-route-link', 'routine');
-          if (document.body.dataset.page === 'routine') link.setAttribute('aria-current', 'page');
-          const anchor = container.querySelector(selector);
-          if (anchor) anchor.after(link); else container.append(link);
-        };
-        addLink(document.querySelector('.desktop-nav-links'), '[data-route-link="notice"]', 'nav-rect-btn');
-        addLink(document.querySelector('.drawer-mobile-quicklinks'), '[data-route-link="notice"]', '');
-        const footerList = Array.from(document.querySelectorAll('.footer-col')).find(col => /Quick Access/i.test(col.querySelector('h4')?.textContent || '') )?.querySelector('.footer-links-list');
-        if (footerList && !footerList.querySelector('[data-routine-shortcut]')) {
-          const item = document.createElement('li');
-          const link = document.createElement('a');
-          link.href = 'routine.html'; link.textContent = 'Class Routines'; link.setAttribute('data-routine-shortcut', 'true'); link.setAttribute('data-route-link', 'routine');
-          item.append(link);
-          const noticeLink = Array.from(footerList.querySelectorAll('a')).find(a => /Notice Board/i.test(a.textContent || ''));
-          if (noticeLink?.parentElement) noticeLink.parentElement.after(item); else footerList.append(item);
-        }
+      // Keep Routine in the expandable Menu list, not as a separate top-navigation button.
+      function ensureRoutineMenuItem() {
+        const menuList = document.querySelector('.drawer-accordion');
+        if (!menuList || menuList.querySelector('[data-routine-menu-item]')) return;
+        const item = document.createElement('li');
+        item.className = 'accordion-item';
+        const link = document.createElement('button');
+        link.type = 'button';
+        link.className = 'drawer-section-link';
+        link.setAttribute('data-route-link', 'routine');
+        link.setAttribute('data-routine-menu-item', 'true');
+        link.innerHTML = '<span class="section-circle-icon" aria-hidden="true">+</span><span>Class Routines</span>';
+        item.append(link);
+        const resultsItem = menuList.querySelector('[data-route-link="results"]')?.closest('.accordion-item');
+        const resourcesItem = menuList.querySelector('[data-route-link="resources"]')?.closest('.accordion-item');
+        if (resultsItem) resultsItem.after(item); else if (resourcesItem) resourcesItem.after(item); else menuList.append(item);
       }
-      ensureRoutineNavigation();
+      ensureRoutineMenuItem();
+
+      let noticeChooser = null;
+      function openNoticeChooser(trigger) {
+        if (noticeChooser) { noticeChooser.querySelector('.notice-choice-close')?.focus(); return; }
+        setMenuState(false);
+        if (!document.getElementById('ccmcNoticeChooserStyles')) {
+          const style = document.createElement('style');
+          style.id = 'ccmcNoticeChooserStyles';
+          style.textContent = `
+            .notice-choice-overlay{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:22px;background:rgba(6,30,69,.62);backdrop-filter:blur(5px)}
+            .notice-choice-dialog{width:min(760px,100%);padding:clamp(22px,4vw,36px);border:1px solid #e2e9ee;border-radius:22px;background:#fff;box-shadow:0 26px 90px rgba(0,0,0,.24);color:#10243a}
+            .notice-choice-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:22px}
+            .notice-choice-kicker{color:#16804e;font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+            .notice-choice-head h2{margin:7px 0 5px;color:#10243a;font:800 clamp(23px,3vw,30px)/1.2 'Inter',sans-serif}
+            .notice-choice-head p{margin:0;color:#647482;font-size:14px;line-height:1.6}
+            .notice-choice-close{width:38px;height:38px;flex:0 0 38px;border:1px solid #dce5e9;border-radius:50%;background:#f7faf8;color:#33495a;font-size:23px;line-height:1;cursor:pointer}
+            .notice-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+            .notice-choice-card{display:flex;flex-direction:column;align-items:flex-start;min-height:190px;padding:22px;border:1px solid #dfe9e4;border-radius:16px;background:linear-gradient(145deg,#fbfdfb,#f1f8f3);text-align:left;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}
+            .notice-choice-card:hover,.notice-choice-card:focus-visible{transform:translateY(-3px);border-color:#78b99a;box-shadow:0 14px 28px rgba(16,60,40,.1);outline:none}
+            .notice-choice-icon{display:grid;place-items:center;width:48px;height:48px;margin-bottom:18px;border-radius:13px;background:#e0f1e6;color:#176b53;font-size:24px}
+            .notice-choice-card strong{color:#10243a;font-size:19px;font-weight:800}
+            .notice-choice-card span:last-child{margin-top:8px;color:#647482;font-size:13px;line-height:1.6}
+            @media(max-width:560px){.notice-choice-grid{grid-template-columns:1fr}.notice-choice-card{min-height:150px}.notice-choice-dialog{padding:20px}}
+          `;
+          document.head.append(style);
+        }
+        const overlay = document.createElement('div');
+        overlay.className = 'notice-choice-overlay';
+        overlay.innerHTML = `
+          <section class="notice-choice-dialog" role="dialog" aria-modal="true" aria-labelledby="noticeChoiceTitle">
+            <div class="notice-choice-head">
+              <div><span class="notice-choice-kicker">Department of Mathematics</span><h2 id="noticeChoiceTitle">Notices &amp; Routines</h2><p>Choose the information you would like to browse.</p></div>
+              <button type="button" class="notice-choice-close" aria-label="Close">×</button>
+            </div>
+            <div class="notice-choice-grid">
+              <button type="button" class="notice-choice-card" data-choice-route="notice"><span class="notice-choice-icon" aria-hidden="true">▤</span><strong>Notice Board</strong><span>Official announcements, academic updates and department circulars.</span></button>
+              <button type="button" class="notice-choice-card" data-choice-route="routine"><span class="notice-choice-icon" aria-hidden="true">▦</span><strong>Class Routines</strong><span>Find your class and open its latest published PDF routine.</span></button>
+            </div>
+          </section>`;
+        const close = () => {
+          overlay.remove();
+          noticeChooser = null;
+          document.removeEventListener('keydown', onKeyDown);
+          trigger?.focus?.();
+        };
+        const onKeyDown = event => { if (event.key === 'Escape') close(); };
+        overlay.addEventListener('click', event => {
+          if (event.target === overlay || event.target.closest('.notice-choice-close')) { close(); return; }
+          const choice = event.target.closest('[data-choice-route]');
+          if (choice) { const route = choice.dataset.choiceRoute; close(); navigateToRoute(route); }
+        });
+        document.addEventListener('keydown', onKeyDown);
+        document.body.append(overlay);
+        noticeChooser = overlay;
+        overlay.querySelector('.notice-choice-close').focus();
+      }
 
       let autoCollapseTimer = null;
       let lastMobileToggleTime = 0;
@@ -794,7 +842,7 @@
       function updateActiveNavLinks(activeKey) {
         document.querySelectorAll('[data-route-link]').forEach(el => {
           const key = el.getAttribute('data-route-link');
-          el.classList.toggle('is-active', key === activeKey);
+          el.classList.toggle('is-active', key === activeKey || (key === 'notice' && activeKey === 'routine'));
         });
       }
 
@@ -811,7 +859,9 @@
       document.querySelectorAll('[data-route-link]').forEach(btn => {
         btn.addEventListener('click', function (e) {
           e.preventDefault();
-          navigateToRoute(btn.getAttribute('data-route-link'));
+          const route = btn.getAttribute('data-route-link');
+          if (route === 'notice') openNoticeChooser(btn);
+          else navigateToRoute(route);
         });
       });
 
