@@ -1,0 +1,457 @@
+/* =====================================================================
+       HOVER FAN GALLERY — Paper Theme (from hover-fan-gallery.exode)
+       ===================================================================== */
+    :root {
+      --hf-bg: #F3F1EC;
+      --hf-card: #FFFFFF;
+      --hf-text: #17161A;
+      --hf-muted: #6E6A63;
+      --hf-border: #E7E2D9;
+      --hf-accent: #FF5A36;
+      --hf-radius: 16px;
+      /* Spring-like curve approximating stiffness: 170, damping: 22 */
+      --hf-spring: cubic-bezier(0.22, 1.18, 0.36, 1);
+    }
+
+    .hf-gallery-section {
+      background: var(--hf-bg);
+      color: var(--hf-text);
+      padding: 48px 24px 80px;
+      min-height: 70vh;
+    }
+
+    .hf-gallery-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    .hf-header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .hf-header h1 {
+      font-family: 'Merriweather', serif;
+      font-size: clamp(1.9rem, 3.4vw, 2.75rem);
+      font-weight: 900;
+      color: var(--hf-text);
+      margin: 0 0 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .hf-header p {
+      font-family: 'Inter', sans-serif;
+      font-size: 1rem;
+      color: var(--hf-muted);
+      max-width: 600px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* Grid of event piles */
+    .hf-piles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 44px 32px;
+    }
+
+    /* Single Event Pile Card */
+    .hf-pile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Stack stage where cards sit & fan out */
+    .hf-stack {
+      position: relative;
+      width: 240px;
+      height: 290px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      perspective: 900px;
+    }
+
+    .hf-card {
+      position: absolute;
+      width: 188px;
+      height: 235px;
+      border-radius: var(--hf-radius);
+      background: var(--hf-card);
+      border: 1px solid var(--hf-border);
+      padding: 6px;
+      box-shadow: 0 10px 24px rgba(23, 22, 26, 0.08);
+      transform-origin: 50% 108%;
+      transition:
+        transform 0.52s var(--hf-spring),
+        box-shadow 0.35s ease,
+        border-color 0.25s ease;
+      will-change: transform;
+      overflow: hidden;
+    }
+
+    .hf-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: calc(var(--hf-radius) - 5px);
+      display: block;
+      background: #EAE6DE;
+      pointer-events: none;
+    }
+
+    /* Default resting stack offsets (up to 5 visible cards in the pile) */
+    .hf-card[data-slot="0"] { z-index: 5; transform: rotate(0deg) translate3d(0, 0, 0); }
+    .hf-card[data-slot="1"] { z-index: 4; transform: rotate(-4deg) translate3d(-6px, 4px, 0); }
+    .hf-card[data-slot="2"] { z-index: 3; transform: rotate(5deg) translate3d(7px, 6px, 0); }
+    .hf-card[data-slot="3"] { z-index: 2; transform: rotate(-8deg) translate3d(-10px, 10px, 0); }
+    .hf-card[data-slot="4"] { z-index: 1; transform: rotate(9deg) translate3d(11px, 12px, 0); }
+
+    /* Fan-out arc when hovering pile (or .is-fanned on mobile tap) */
+    .hf-pile:hover .hf-card,
+    .hf-pile.is-fanned .hf-card {
+      box-shadow: 0 18px 36px rgba(23, 22, 26, 0.14);
+    }
+
+    /* JS sets --fan-angle, --fan-x, --fan-y per card so any count fans evenly */
+    .hf-pile:hover .hf-card,
+    .hf-pile.is-fanned .hf-card {
+      transform:
+        translate3d(var(--fan-x, 0px), var(--fan-y, -10px), 0)
+        rotate(var(--fan-angle, 0deg));
+    }
+
+    /* Hovering an individual card pulls it up */
+    .hf-pile:hover .hf-card:hover,
+    .hf-pile.is-fanned .hf-card:hover {
+      z-index: 20 !important;
+      border-color: var(--hf-accent);
+      transform:
+        translate3d(var(--fan-x, 0px), calc(var(--fan-y, -10px) - 24px), 0)
+        rotate(0deg)
+        scale(1.06);
+      box-shadow: 0 24px 44px rgba(23, 22, 26, 0.22);
+    }
+
+    /* Photo count pill badge on stack */
+    .hf-count-badge {
+      position: absolute;
+      bottom: 8px;
+      right: 12px;
+      z-index: 30;
+      background: var(--hf-text);
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+      transition: background 0.25s ease, transform 0.3s var(--hf-spring);
+    }
+
+    .hf-pile:hover .hf-count-badge,
+    .hf-pile.is-fanned .hf-count-badge {
+      background: var(--hf-accent);
+      transform: translateY(-4px) scale(1.04);
+    }
+
+    /* Event Title & Meta under each pile */
+    .hf-pile-caption {
+      text-align: center;
+      padding: 0 8px;
+      max-width: 260px;
+    }
+
+    .hf-pile-title {
+      font-family: 'Merriweather', serif;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--hf-text);
+      margin: 0 0 4px;
+      transition: color 0.2s ease;
+    }
+
+    .hf-pile:hover .hf-pile-title,
+    .hf-pile.is-fanned .hf-pile-title {
+      color: var(--hf-accent);
+    }
+
+    .hf-pile-meta {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.82rem;
+      color: var(--hf-muted);
+      margin: 0;
+    }
+
+    .hf-empty-state {
+      text-align: center;
+      padding: 64px 20px;
+      color: var(--hf-muted);
+      font-family: 'Inter', sans-serif;
+      background: var(--hf-card);
+      border: 1px dashed var(--hf-border);
+      border-radius: var(--hf-radius);
+    }
+
+    /* =====================================================================
+       EVENT POPUP MODAL (shows all photos of the selected pile)
+       ===================================================================== */
+    .hf-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: rgba(23, 22, 26, 0.68);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .hf-modal-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .hf-modal {
+      background: var(--hf-bg);
+      color: var(--hf-text);
+      border: 1px solid var(--hf-border);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 1060px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.35);
+      transform: translateY(18px) scale(0.97);
+      transition: transform 0.36s var(--hf-spring);
+    }
+
+    .hf-modal-backdrop.is-open .hf-modal {
+      transform: translateY(0) scale(1);
+    }
+
+    .hf-modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 26px;
+      background: var(--hf-card);
+      border-bottom: 1px solid var(--hf-border);
+    }
+
+    .hf-modal-header h2 {
+      font-family: 'Merriweather', serif;
+      font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+      margin: 0 0 4px;
+      color: var(--hf-text);
+    }
+
+    .hf-modal-header p {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.88rem;
+      color: var(--hf-muted);
+      margin: 0;
+    }
+
+    .hf-close-btn {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--hf-border);
+      background: var(--hf-bg);
+      color: var(--hf-text);
+      font-size: 1.3rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .hf-close-btn:hover {
+      background: var(--hf-accent);
+      border-color: var(--hf-accent);
+      color: #FFFFFF;
+    }
+
+    .hf-modal-body {
+      padding: 24px 26px 30px;
+      overflow-y: auto;
+    }
+
+    .hf-modal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 18px;
+    }
+
+    .hf-photo-tile {
+      position: relative;
+      background: var(--hf-card);
+      border: 1px solid var(--hf-border);
+      border-radius: var(--hf-radius);
+      padding: 6px;
+      cursor: zoom-in;
+      overflow: hidden;
+      transition: transform 0.35s var(--hf-spring), box-shadow 0.3s ease, border-color 0.25s ease;
+    }
+
+    .hf-photo-tile-img-wrap {
+      aspect-ratio: 4 / 5;
+      overflow: hidden;
+      border-radius: calc(var(--hf-radius) - 5px);
+      background: #EAE6DE;
+    }
+
+    .hf-photo-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.45s var(--hf-spring);
+    }
+
+    /* Hovering a single photo zooms it smoothly */
+    .hf-photo-tile:hover {
+      transform: translateY(-4px);
+      border-color: var(--hf-accent);
+      box-shadow: 0 16px 30px rgba(23, 22, 26, 0.14);
+    }
+
+    .hf-photo-tile:hover img {
+      transform: scale(1.1);
+    }
+
+    .hf-photo-caption {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.8rem;
+      color: var(--hf-text);
+      padding: 8px 4px 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* =====================================================================
+       FULL-VIEW LIGHTBOX (opens on clicking any single photo)
+       ===================================================================== */
+    .hf-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 1400;
+      background: rgba(15, 14, 18, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .hf-lightbox.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .hf-lightbox-content {
+      position: relative;
+      max-width: 92vw;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hf-lightbox-content img {
+      max-width: 90vw;
+      max-height: 78vh;
+      object-fit: contain;
+      border-radius: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .hf-lightbox-caption {
+      font-family: 'Inter', sans-serif;
+      color: #F3F1EC;
+      font-size: 0.92rem;
+      text-align: center;
+    }
+
+    .hf-lb-btn {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(23, 22, 26, 0.65);
+      color: #FFFFFF;
+      font-size: 1.4rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease;
+    }
+
+    .hf-lb-btn:hover { background: var(--hf-accent); border-color: var(--hf-accent); }
+    .hf-lb-prev { left: 18px; }
+    .hf-lb-next { right: 18px; }
+
+    .hf-lb-close {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(23, 22, 26, 0.75);
+      color: #FFFFFF;
+      font-size: 1.35rem;
+      cursor: pointer;
+    }
+
+    .hf-lb-close:hover { background: var(--hf-accent); border-color: var(--hf-accent); }
+
+    @media (max-width: 600px) {
+      .hf-gallery-section { padding: 36px 16px 64px; }
+      .hf-piles-grid { grid-template-columns: 1fr; gap: 36px; }
+      .hf-modal-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .hf-lb-prev { left: 8px; }
+      .hf-lb-next { right: 8px; }
+    }
+
+/* Small refinements for event descriptions and semantic button photo tiles. */
+.hf-modal-description {
+  margin-top: 8px !important;
+  max-width: 760px;
+  line-height: 1.55;
+}
+.hf-photo-tile {
+  font: inherit;
+  text-align: left;
+  width: 100%;
+}
+.hf-photo-tile-img-wrap {
+  display: block;
+}

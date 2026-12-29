@@ -1,18 +1,119 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Department admin</title>
-<style>
-*{box-sizing:border-box}body{font:15px/1.5 Inter,system-ui,sans-serif;margin:0;background:#eef2f8;color:#061E45}[hidden]{display:none!important}
-header{display:flex;gap:14px;align-items:center;justify-content:space-between;background:#061E45;color:#fff;padding:12px 24px;border-bottom:4px solid #007A33}header img{height:46px;background:#fff;border-radius:8px;padding:4px}header a{color:#fff}
-main{max-width:1150px;margin:auto;padding:24px 16px}#msg:not(:empty){background:#fff;border-left:4px solid #007A33;border-radius:8px;padding:12px 16px}
-#auth{max-width:420px;margin:32px auto;background:#fff;border-radius:18px;padding:30px;box-shadow:0 20px 50px rgba(6,30,69,.14);border-top:5px solid #007A33}#auth h1{margin:0;font-size:1.5rem}
-label{display:block;font-weight:600;font-size:.85rem;text-transform:capitalize;margin-top:12px}input,textarea,select{display:block;width:100%;margin-top:4px;padding:11px 12px;font:inherit;border:1px solid #cbd5e1;border-radius:8px;background:#fff}input:focus,textarea:focus,select:focus{outline:3px solid #b7e0c8;border-color:#007A33}
-button{font:600 .9rem inherit;font-family:inherit;padding:10px 16px;margin:8px 6px 0 0;border:0;border-radius:8px;background:#007A33;color:#fff;cursor:pointer}button.alt{background:#e8edf6;color:#061E45}button.danger{background:#fdeaea;color:#a11}
-#panel{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}.side,#view{background:#fff;border-radius:14px;padding:18px;box-shadow:0 6px 20px rgba(6,30,69,.07)}#tabs button{display:block;width:100%;text-align:left;margin:4px 0;background:none;color:#061E45}#tabs button.on,#tabs button:hover{background:#061E45;color:#fff}
-.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid #e3e8f0}td:last-child{white-space:nowrap;width:1%}details{border:1px solid #e3e8f0;border-radius:10px;padding:10px 14px;margin:8px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}
-@media(max-width:760px){#panel{grid-template-columns:1fr}}
-</style>
-<header><img src="images/logo.png" alt="Department logo"><strong>Management Portal</strong><a href="index.html">Back to website</a></header><main><p id="msg" role="status"></p>
-<div id="auth"><h1>Staff sign in</h1><p>Authorised department staff only.</p>
-<form id="login"><label>Email<input id="who" type="email" required autocomplete="username"></label><label>Password<input id="pw" type="password" required autocomplete="current-password"></label><button>Sign in</button> <button type="button" class="alt" id="forgot">Forgot password: send code</button></form>
-<form id="reset" hidden><label>Code you received<input id="code" required inputmode="numeric"></label><label>New password (10+ characters)<input id="npw" type="password" minlength="10" required autocomplete="new-password"></label><button>Set new password</button></form></div>
-<div id="panel" hidden><aside class="side"><b id="role"></b><nav id="tabs"></nav><button id="out" class="alt">Sign out</button></aside><section id="view"></section></div></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script><script src="assets/db.js"></script><script src="assets/text.js"></script><script src="assets/admin.js"></script>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#102b46">
+  <title>Staff Management | Department of Mathematics</title>
+  <link rel="stylesheet" href="assets/admin.css">
+</head>
+<body class="admin-body">
+  <header class="admin-topbar">
+    <a class="brand" href="index.html" aria-label="Department of Mathematics home">
+      <span class="brand-logo-wrap"><img src="images/logo.png" alt="Department logo"></span>
+      <span class="brand-copy">
+        <strong>Department of Mathematics</strong>
+        <small>Chittagong College · Staff workspace</small>
+      </span>
+    </a>
+    <div class="topbar-actions">
+      <span class="secure-label"><span class="secure-dot"></span> Secure staff area</span>
+      <a class="website-link" href="index.html">View website <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div id="msg" class="status-message" role="status" aria-live="polite"></div>
+
+    <section id="auth" class="auth-layout" aria-labelledby="auth-title">
+      <div class="auth-intro">
+        <span class="eyebrow">DEPARTMENT WORKSPACE</span>
+        <h1>Good work starts with a well-managed space.</h1>
+        <p>Sign in to manage department notices, academic information, gallery events and other approved website content.</p>
+        <div class="auth-points">
+          <div><span class="point-icon">✓</span><span>Role-based access for authorised staff</span></div>
+          <div><span class="point-icon">✓</span><span>One place for department content</span></div>
+          <div><span class="point-icon">✓</span><span>Changes connected to the live website</span></div>
+        </div>
+        <div class="auth-note">Department of Mathematics<br>Chittagong College, Chattogram</div>
+      </div>
+
+      <div class="auth-card">
+        <div class="auth-card-heading">
+          <span class="auth-icon" aria-hidden="true">↗</span>
+          <div>
+            <span class="eyebrow">STAFF ACCESS</span>
+            <h2 id="auth-title">Sign in to continue</h2>
+          </div>
+        </div>
+        <p class="muted">Use the email and password provided by your department administrator.</p>
+
+        <form id="login" class="auth-form">
+          <label for="who">Email address</label>
+          <input id="who" type="email" required autocomplete="username" placeholder="name@college.edu.bd">
+          <label for="pw">Password</label>
+          <input id="pw" type="password" required autocomplete="current-password" placeholder="Enter your password">
+          <button class="primary-button auth-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
+          <button type="button" class="text-button" id="forgot">Forgot password? Send a recovery code</button>
+        </form>
+
+        <form id="reset" class="auth-form reset-form" hidden>
+          <div class="recovery-heading">
+            <strong>Password recovery</strong>
+            <span class="muted">Enter the code sent to your email and choose a new password.</span>
+          </div>
+          <label for="code">Recovery code</label>
+          <input id="code" required inputmode="numeric" autocomplete="one-time-code" placeholder="Enter recovery code">
+          <label for="npw">New password</label>
+          <input id="npw" type="password" minlength="10" required autocomplete="new-password" placeholder="At least 10 characters">
+          <button class="primary-button auth-submit" type="submit">Set new password <span aria-hidden="true">→</span></button>
+        </form>
+        <div class="auth-card-footer"><span class="lock-mark" aria-hidden="true">◆</span> This area is restricted to authorised department staff.</div>
+      </div>
+    </section>
+
+    <section id="panel" class="admin-layout" hidden>
+      <aside class="sidebar">
+        <div class="sidebar-label">WORKSPACE</div>
+        <div class="profile-tile">
+          <span class="profile-avatar" aria-hidden="true">M</span>
+          <span class="profile-copy"><strong>Management portal</strong><small id="role">Staff</small></span>
+          <span class="online-indicator" title="Signed in"></span>
+        </div>
+        <div class="nav-heading">MANAGE</div>
+        <nav id="tabs" class="admin-navigation" aria-label="Management sections"></nav>
+        <div class="sidebar-bottom">
+          <div class="help-card">
+            <span class="help-symbol" aria-hidden="true">?</span>
+            <strong>Need assistance?</strong>
+            <span>Contact your department administrator for account or access support.</span>
+          </div>
+          <button id="out" class="signout-button" type="button"><span aria-hidden="true">↪</span> Sign out</button>
+        </div>
+      </aside>
+
+      <div class="workspace">
+        <div class="workspace-topline">
+          <div>
+            <span class="eyebrow">DEPARTMENT OF MATHEMATICS</span>
+            <p class="workspace-context">Content and administration</p>
+          </div>
+          <a class="mobile-site-link" href="index.html">View website ↗</a>
+        </div>
+        <section id="view" class="workspace-card" aria-live="polite"></section>
+        <footer class="workspace-footer">
+          <span>Department of Mathematics · Chittagong College</span>
+          <span>Staff management workspace</span>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="assets/db.js"></script>
+  <script src="assets/text.js"></script>
+  <script src="assets/admin.js"></script>
+</body>
+</html>

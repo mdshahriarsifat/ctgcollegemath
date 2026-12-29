@@ -20,7 +20,6 @@ $('out').onclick = async () => { await db.auth.signOut(); location.reload(); };
 const F = 'super_admin', S = 'department_staff', C = 'content_editor';
 const TABLES = {
   notices: ['Notices', [F, S, C], 'title', ['title', 'body:area', ['category:', 'Routine', ...['Honours 1st Year','Honours 2nd Year','Honours 3rd Year','Honours 4th Year','Masters 1st Year','Masters 2nd Year'].map(c => 'Routine - ' + c)].join(',').replace(':,', ':,'), 'status:published,draft,archived', 'published_on:date', 'file_path:file']],
-  gallery_items: ['Gallery', [F, C], 'title', ['title', 'caption:area', 'image_path:file']],
   teachers: ['Teachers', [F], 'name', ['name', 'role', 'id_no', 'joined', 'details:area', 'row_no:number', 'sort:number', 'photo:file']],
   site_text: ['Website text', [F], 'key', ['key:' + ['welcome', 'about', ...Object.keys(INTRO), ...Object.keys(TEXT).filter(k => !(k in INTRO))].join(','), 'value:area']]
 };
@@ -31,10 +30,12 @@ async function start() {
   role = p.role; uid = user.id; $('auth').hidden = true; $('panel').hidden = false; say('');
   $('role').textContent = { [F]: 'Full Admin', [S]: 'Department staff', [C]: 'Notice & Gallery Manager' }[role];
   const tabs = Object.entries(TABLES).filter(([, t]) => t[1].includes(role)).map(([k, t]) => [t[0], () => list(k)]);
+  if ([F, C].includes(role)) tabs.push(['Gallery', listGallery]);
   if (role !== C) tabs.push(['Results', results], ['Messages', inbox]);
   if (role === F) tabs.push(['Activity & versions', history]);
   $('tabs').textContent = '';
-  for (const [name, fn] of tabs) btn(name, $('tabs'), async e => { for (const b of $('tabs').children) b.classList.toggle('on', b === e.target); await fn(); say(''); }, 'alt');
+  for (const [name, fn] of tabs) btn(name, $('tabs'), async e => { for (const b of $('tabs').children) b.classList.toggle('on', b === e.currentTarget); await fn(); say(''); }, 'alt');
+  $('tabs').firstElementChild?.classList.add('on');
   await list('notices');
 }
 const view = () => { $('view').textContent = ''; return $('view'); };
@@ -75,6 +76,205 @@ function edit(k, row) {
     ok(await q.select().single()); await list(k); say('Saved.');
   });
 }
+async function listGallery() {
+  const events = ok(await db.from('gallery_events').select('*').order('sort_order', { ascending: true }).order('event_date', { ascending: false }));
+  let photoRows = [];
+  if (events.length) {
+    photoRows = ok(await db.from('gallery_photos').select('id,event_id').in('event_id', events.map(event => event.id)));
+  }
+  const counts = new Map();
+  for (const photo of photoRows) counts.set(photo.event_id, (counts.get(photo.event_id) || 0) + 1);
+
+  const v = view();
+  el('h2', 'Department gallery', v);
+  el('p', 'Create event albums, upload multiple photos, add captions, and publish the albums on the public Gallery page.', v);
+  btn('+ Add event album', v, () => editGalleryEvent({}));
+  if (!events.length) {
+    el('p', 'No event albums have been created yet. Select “Add event album” to start.', v);
+    return;
+  }
+
+  for (const event of events) {
+    const card = el('article', '', v);
+    card.className = 'gallery-event-card';
+    const top = el('div', '', card);
+    top.className = 'gallery-event-top';
+    const info = el('div', '', top);
+    el('h3', event.title, info);
+    const dateText = event.event_date ? new Date(`${event.event_date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'No event date';
+    el('p', `${dateText} · ${counts.get(event.id) || 0} photos · ${event.status}`, info).className = 'gallery-meta';
+    if (event.description) el('p', event.description, card);
+    const actions = el('div', '', top);
+    actions.className = 'gallery-actions';
+    btn('Manage photos', actions, () => manageGalleryPhotos(event), 'alt');
+    btn('Edit details', actions, () => editGalleryEvent(event), 'alt');
+    btn('Delete album', actions, async () => {
+      if (!confirm(`Delete the album “${event.title}” and all its photo records?`)) return;
+      const photos = ok(await db.from('gallery_photos').select('image_path').eq('event_id', event.id));
+      ok(await db.from('gallery_events').delete().eq('id', event.id).select('id'));
+      let cleanupWarning = false;
+      const paths = photos.map(photo => photo.image_path).filter(Boolean);
+      if (paths.length) {
+        const { error } = await db.storage.from('department-public').remove(paths);
+        cleanupWarning = !!error;
+      }
+      await listGallery();
+      say(cleanupWarning ? 'Album deleted. Some unused image files could not be removed from Storage; ask a Super Admin to clean them up.' : 'Album and photo files deleted.');
+    }, 'danger');
+  }
+}
+
+function editGalleryEvent(row) {
+  const v = view();
+  el('h2', row.id ? 'Edit gallery event' : 'Create gallery event', v);
+  const form = el('form', '', v);
+  const field = (name, label, type, value, required = false) => {
+    const wrap = el('label', label, form);
+    const input = el(type === 'area' ? 'textarea' : type === 'select' ? 'select' : 'input', '', wrap);
+    if (type === 'area') input.rows = 4;
+    else if (type === 'select') {
+      for (const [valueText, labelText] of [['draft', 'Draft (not public)'], ['published', 'Published (visible to everyone)'], ['archived', 'Archived (hidden from public)']]) {
+        const option = el('option', labelText, input); option.value = valueText;
+      }
+    } else input.type = type;
+    if (type !== 'select') input.value = value ?? '';
+    else input.value = value || 'draft';
+    input.required = required;
+    input.maxLength = name === 'title' ? 180 : 5000;
+    return input;
+  };
+  const title = field('title', 'Event title', 'text', row.title, true);
+  const date = field('event_date', 'Event date', 'date', row.event_date);
+  const description = field('description', 'Event description (optional)', 'area', row.description);
+  const status = field('status', 'Publication status', 'select', row.status || 'draft');
+  const order = field('sort_order', 'Display order (lower numbers appear first)', 'number', row.sort_order ?? 0);
+  order.step = '1';
+  const save = el('button', row.id ? 'Save event details' : 'Create event album', form);
+  save.type = 'submit';
+  btn('Cancel', form, () => listGallery(), 'alt');
+
+  form.onsubmit = guard(async () => {
+    const payload = {
+      title: title.value.trim(),
+      event_date: date.value || null,
+      description: description.value.trim() || null,
+      status: status.value,
+      sort_order: Number.isFinite(Number(order.value)) ? Number(order.value) : 0,
+      updated_by: uid,
+      updated_at: new Date().toISOString()
+    };
+    if (!payload.title) throw Error('Please enter an event title.');
+    if (!row.id) payload.created_by = uid;
+    const query = row.id
+      ? db.from('gallery_events').update(payload).eq('id', row.id)
+      : db.from('gallery_events').insert(payload);
+    const saved = ok(await query.select().single());
+    await manageGalleryPhotos(saved);
+    say('Event saved. You can now upload photos below.');
+  });
+}
+
+async function manageGalleryPhotos(event) {
+  const photos = ok(await db.from('gallery_photos').select('*').eq('event_id', event.id).order('sort_order', { ascending: true }).order('created_at', { ascending: true }));
+  const v = view();
+  el('h2', `Photos: ${event.title}`, v);
+  el('p', 'Upload images to this event album. Supported formats: JPG, PNG and WebP. Maximum size: 10 MB per photo.', v);
+  btn('← Back to gallery albums', v, () => listGallery(), 'alt');
+
+  const uploadBox = el('section', '', v);
+  uploadBox.className = 'gallery-upload-box';
+  el('h3', 'Add photos', uploadBox);
+  const form = el('form', '', uploadBox);
+  const fileLabel = el('label', 'Choose photos (you can select multiple files)', form);
+  const files = el('input', '', fileLabel);
+  files.type = 'file';
+  files.accept = 'image/jpeg,image/png,image/webp';
+  files.multiple = true;
+  files.required = true;
+  const captionLabel = el('label', 'Default caption for this upload batch (optional)', form);
+  const defaultCaption = el('input', '', captionLabel);
+  defaultCaption.type = 'text';
+  defaultCaption.maxLength = 240;
+  defaultCaption.placeholder = 'You can edit each photo caption separately below.';
+  el('p', 'The selected files are uploaded to the existing department-public Supabase Storage bucket.', uploadBox).className = 'gallery-help';
+  const uploadButton = el('button', 'Upload selected photos', form);
+  uploadButton.type = 'submit';
+
+  form.onsubmit = guard(async () => {
+    const selected = Array.from(files.files || []);
+    if (!selected.length) throw Error('Choose at least one photo.');
+    const extensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+    for (const file of selected) {
+      if (!extensions[file.type]) throw Error(`${file.name}: only JPG, PNG and WebP images are supported.`);
+      if (file.size > 10 * 1024 * 1024) throw Error(`${file.name}: the maximum size is 10 MB per photo.`);
+    }
+
+    uploadButton.disabled = true;
+    const uploadedPaths = [];
+    const records = [];
+    try {
+      for (let index = 0; index < selected.length; index++) {
+        const file = selected[index];
+        const path = `gallery/${event.id}/${crypto.randomUUID()}.${extensions[file.type]}`;
+        ok(await db.storage.from('department-public').upload(path, file, {
+          cacheControl: '3600',
+          upsert: false,
+          contentType: file.type
+        }));
+        uploadedPaths.push(path);
+        records.push({
+          event_id: event.id,
+          image_path: path,
+          caption: defaultCaption.value.trim() || null,
+          sort_order: photos.length + index,
+          uploaded_by: uid
+        });
+      }
+      ok(await db.from('gallery_photos').insert(records).select());
+    } catch (error) {
+      if (uploadedPaths.length) await db.storage.from('department-public').remove(uploadedPaths);
+      throw error;
+    } finally {
+      uploadButton.disabled = false;
+    }
+    await manageGalleryPhotos(event);
+    say(`${selected.length} photo${selected.length === 1 ? '' : 's'} uploaded successfully.`);
+  });
+
+  if (!photos.length) {
+    el('p', 'There are no photos in this album yet.', v);
+    return;
+  }
+
+  const grid = el('div', '', v);
+  grid.className = 'gallery-photo-grid';
+  for (const photo of photos) {
+    const card = el('article', '', grid);
+    card.className = 'gallery-photo-card';
+    const image = el('img', '', card);
+    image.src = db.storage.from('department-public').getPublicUrl(photo.image_path).data.publicUrl;
+    image.alt = photo.caption || event.title;
+    image.loading = 'lazy';
+    const captionLabel = el('label', 'Photo caption', card);
+    const caption = el('input', '', captionLabel);
+    caption.type = 'text';
+    caption.maxLength = 240;
+    caption.value = photo.caption || '';
+    btn('Save caption', card, async () => {
+      ok(await db.from('gallery_photos').update({ caption: caption.value.trim() || null }).eq('id', photo.id).select().single());
+      await manageGalleryPhotos(event);
+      say('Caption saved.');
+    }, 'alt');
+    btn('Delete photo', card, async () => {
+      if (!confirm('Delete this photo from the gallery?')) return;
+      ok(await db.from('gallery_photos').delete().eq('id', photo.id).select('id'));
+      const { error } = await db.storage.from('department-public').remove([photo.image_path]);
+      await manageGalleryPhotos(event);
+      say(error ? 'Photo removed from the gallery. Its unused Storage file could not be deleted.' : 'Photo deleted.');
+    }, 'danger');
+  }
+}
+
 async function history() {
   const rows = ok(await db.from('content_history').select('*').order('id', { ascending: false }).limit(200)), v = view();
   el('h2', 'Activity log and version history', v);
