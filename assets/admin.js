@@ -2,27 +2,24 @@ const $ = id => document.getElementById(id), say = t => $('msg').textContent = t
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 const guard = fn => async e => { e?.preventDefault(); say('Working…'); try { await fn(e); } catch (x) { say(x.message); } };
 const btn = (text, parent, fn, cls) => { const b = el('button', text, parent); b.type = 'button'; if (cls) b.className = cls; b.onclick = guard(fn); return b; };
-let phone = false, role = '', uid = '';
-const who = () => phone ? { phone: '+' + $('who').value.replace(/\D/g, '') } : { email: $('who').value.trim() };
-for (const [id, v] of [['byEmail', false], ['byPhone', true]]) $(id).onclick = () => {
-  phone = v; $('byEmail').classList.toggle('on', !v); $('byPhone').classList.toggle('on', v); $('who').value = ''; $('who').placeholder = v ? '8801XXXXXXXXX' : 'name@example.com'; $('reset').hidden = true;
-};
+let role = '', uid = '';
+const who = () => ({ email: $('who').value.trim() });
 $('login').onsubmit = guard(async () => { ok(await db.auth.signInWithPassword({ ...who(), password: $('pw').value })); await start(); });
 $('forgot').onclick = guard(async () => {
-  if (!$('who').value) throw Error('Enter your email or WhatsApp number first.');
-  ok(phone ? await db.auth.signInWithOtp({ ...who(), options: { channel: 'whatsapp', shouldCreateUser: false } }) : await db.auth.resetPasswordForEmail(who().email));
+  if (!$('who').value) throw Error('Enter your email first.');
+  ok(await db.auth.resetPasswordForEmail(who().email));
   $('reset').hidden = false; say('If the account exists, a code has been sent.');
 });
 let verified = false;
 $('reset').onsubmit = guard(async () => {
-  if (!verified) { ok(await db.auth.verifyOtp({ ...who(), token: $('code').value.trim(), type: phone ? 'sms' : 'recovery' })); verified = true; }
+  if (!verified) { ok(await db.auth.verifyOtp({ ...who(), token: $('code').value.trim(), type: 'recovery' })); verified = true; }
   ok(await db.auth.updateUser({ password: $('npw').value })); $('reset').hidden = true; await start();
 });
 $('out').onclick = async () => { await db.auth.signOut(); location.reload(); };
 
 const F = 'super_admin', S = 'department_staff', C = 'content_editor';
 const TABLES = {
-  notices: ['Notices', [F, S, C], 'title', ['title', 'body:area', 'category:,Routine', 'status:published,draft,archived', 'published_on:date', 'file_path:file']],
+  notices: ['Notices', [F, S, C], 'title', ['title', 'body:area', ['category:', 'Routine', ...['Honours 1st Year','Honours 2nd Year','Honours 3rd Year','Honours 4th Year','Masters 1st Year','Masters 2nd Year'].map(c => 'Routine - ' + c)].join(',').replace(':,', ':,'), 'status:published,draft,archived', 'published_on:date', 'file_path:file']],
   gallery_items: ['Gallery', [F, C], 'title', ['title', 'caption:area', 'image_path:file']],
   teachers: ['Teachers', [F], 'name', ['name', 'role', 'id_no', 'joined', 'details:area', 'row_no:number', 'sort:number', 'photo:file']],
   site_text: ['Website text', [F], 'key', ['key:' + ['welcome', 'about', ...Object.keys(INTRO), ...Object.keys(TEXT).filter(k => !(k in INTRO))].join(','), 'value:area']]
@@ -44,11 +41,14 @@ const view = () => { $('view').textContent = ''; return $('view'); };
 async function list(k) {
   const [title, , label] = TABLES[k], rows = ok(await db.from(k).select('*').limit(500)), v = view();
   el('h2', title, v); btn('+ Add new', v, () => edit(k, {}));
-  for (const r of rows.reverse()) { const d = el('div', '', v); el('span', r[label] + ' ', d); btn('Edit', d, () => edit(k, r), 'alt'); btn('Delete', d, async () => {
+  const table = el('table', '', el('div', '', v)); table.parentNode.className = 'scroll';
+  const head = el('tr', '', table); el('th', 'Item', head); el('th', 'Actions', head);
+  for (const r of rows.reverse()) { const tr = el('tr', '', table); el('td', r[label], tr); const d = el('td', '', tr); btn('Edit', d, () => edit(k, r), 'alt'); btn('Delete', d, async () => {
     if (!confirm(`Delete "${r[label]}"? A Full Admin can restore it from version history.`)) return;
     if (!ok(await db.from(k).delete().eq('id', r.id).select('id')).length) throw Error('Not permitted.');
     await list(k); say('Deleted.');
-  }, 'alt'); }
+  }, 'danger'); }
+  if (!rows.length) el('p', 'Nothing here yet. Use “Add new” to begin.', v);
 }
 function edit(k, row) {
   const v = view(), form = el('form', '', v), inputs = {}; say('');
@@ -81,7 +81,7 @@ async function history() {
   for (const h of rows) {
     const d = el('details', '', v), o = h.old_data || {}, n = h.new_data || {}, item = n.title || n.name || n.key || n.exam_name || o.title || o.name || o.key || o.exam_name;
     el('summary', `${new Date(h.at).toLocaleString()} · ${h.actor_name || 'SQL editor'} · ${h.action} ${h.table_name}: ${item}`, d);
-    el('p', `${h.actor_role || ''} ${h.actor_email || ''} ${h.actor_whatsapp || ''}`, d);
+    el('p', `${h.actor_role || ''} ${h.actor_email || ''}`, d);
     el('pre', Object.keys({ ...o, ...n }).filter(x => JSON.stringify(o[x]) !== JSON.stringify(n[x])).map(x => `${x}\n  before: ${o[x] ?? '—'}\n  after:  ${n[x] ?? '—'}`).join('\n'), d);
     if (h.table_name === 'exam_sessions') continue;
     for (const [text, snap] of [['Restore this version', h.new_data], ['Restore the version before this change', h.old_data]]) if (snap) btn(text, d, async () => {

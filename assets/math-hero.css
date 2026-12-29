@@ -11,3 +11,9 @@
   .math-hero { margin-top: var(--header-total-mobile); height: calc(100vh - var(--header-total-mobile)); height: calc(100svh - var(--header-total-mobile)); }
   .math-hero__wall { height: min(100%, max(52vh, 100vw)); }
 }
+@media (max-width: 767px) {
+  .math-hero { height: 66.7vw; min-height: 250px; }
+  .math-hero__wall { height: 100%; }
+  .math-hero__text .math-hero__title { font-size: 7vw; margin-bottom: 8px; }
+  .math-hero__subtitle { font-size: 2.8vw; }
+}
