@@ -18,13 +18,15 @@ async function draw() {
   if (faculty) {
     box.style.margin = '24px 0';
     const only = /^Assistant/.test(sub) ? /^(Assistant|Lecturer)/ : /^Professors/.test(sub) ? /^(Professor|Associate)/ : /./;
+    const { data } = await db.from('teachers').select('*').order('row_no').order('sort');
+    if (data?.length) ROWS.splice(0, ROWS.length, ...[...new Set(data.map(t => t.row_no))].map(n => data.filter(t => t.row_no === n).map(t => ({ name: t.name, role: t.role || '', id: t.id_no, joined: t.joined, details: t.details, src: !t.photo || t.photo.startsWith('images/') ? t.photo : db.storage.from('department-public').getPublicUrl(t.photo).data.publicUrl }))));
     for (const row of ROWS) {
       const people = row.filter(t => only.test(t.role)); if (!people.length) continue;
       const g = el('div', '', box); g.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:20px;margin-bottom:20px';
       for (const t of people) {
         const f = el('figure', '', g); f.style.margin = 0;
-        const i = el('img', '', f); i.src = `images/advisory/${t.img}.jpg`; i.alt = t.name; i.style.cssText = 'width:100%;aspect-ratio:4/5;object-fit:cover;object-position:top;border-radius:8px';
-        el('strong', t.name, el('figcaption', '', f)); el('div', t.role, f); el('div', 'ID No. ' + t.id, f); el('div', 'Joined ' + t.joined, f);
+        const i = el('img', '', f); i.src = t.src || `images/advisory/${t.img}.jpg`; i.alt = t.name; i.style.cssText = 'width:100%;aspect-ratio:4/5;object-fit:cover;object-position:top;border-radius:8px';
+        el('strong', t.name, el('figcaption', '', f)); el('div', t.role, f); el('div', 'ID No. ' + t.id, f); el('div', 'Joined ' + t.joined, f); if (t.details) el('div', t.details, f);
       }
     }
   } else {
@@ -93,4 +95,18 @@ addEventListener('hashchange', () => location.reload());
   const day = live.filter(n => n.published_on === live[0].published_on);
   track.textContent = '';
   for (let k = 0; k < 2; k++) for (const n of day) { el('span', n.title, track).className = 'notice-ticker-item'; el('span', '•', track).className = 'notice-ticker-sep'; }
+})();
+(async () => {
+  const main = document.getElementById('pageContainer');
+  const { data } = await db.from('site_text').select('key,value'); if (!data?.length) return;
+  const T = Object.fromEntries(data.map(r => [r.key, r.value]));
+  const put = (node, v) => { if (node && v && node.textContent !== v) { node.textContent = v; node.style.whiteSpace = 'pre-line'; } };
+  const apply = () => {
+    const body = main.querySelector('.welcome-body-copy'); put(body, T.welcome);
+    put(main.querySelector('.about-overview-grid p'), T.about);
+    const card = document.getElementById('sectionContentCard'); if (!card) return;
+    put(card.querySelector('.content-split-grid p'), T[card.querySelector('h1')?.textContent]);
+    put(card.querySelector('p'), T[document.body.dataset.page]);
+  };
+  new MutationObserver(apply).observe(main, { childList: true }); apply();
 })();

@@ -84,12 +84,6 @@
           image: IMAGES[5],
           items: ['Faculty Resources', 'Student Resources (Honours & M.Sc)']
         },
-        'job-opportunities': {
- title: 'Job Opportunities',
- intro: 'Find career opportunities, teaching pathways, recruitment notices, and official departmental announcements.',
-          image: IMAGES[3],
-          items: ['Job & Career Opportunities', 'Official Notices / Recruitment']
-        }
       };
 
       const toggleBtn = document.getElementById('menuToggleBtn');
@@ -780,9 +774,9 @@
       function navigateToRoute(route, subItem = null) {
         setMenuState(false);
         const r = (route || '').replace(/^#\/?/, '') || 'home';
-        const key = (r === 'virtual-tour' || SECTIONS[r]) ? r : 'home';
+        const key = (r === 'virtual-tour' || r === 'gallery' || SECTIONS[r]) ? r : 'home';
         if (key !== document.body.dataset.page) { location.href = (key === 'home' ? 'index' : key) + '.html' + (subItem ? '#' + encodeURIComponent(subItem) : ''); return; }
-        if (key === 'home') renderHomePage(); else if (key === 'virtual-tour') renderVirtualTourPage(); else renderSectionPage(key, subItem);
+        if (key === 'gallery') { currentRouteState = {}; pageContainer.innerHTML = '<section style="max-width:1100px;margin:auto;padding:32px 16px;min-height:50vh"><h1>Gallery</h1><div id="galleryRoot"></div></section>'; } else if (key === 'home') renderHomePage(); else if (key === 'virtual-tour') renderVirtualTourPage(); else renderSectionPage(key, subItem);
         resetScrollToTop();
       }
 

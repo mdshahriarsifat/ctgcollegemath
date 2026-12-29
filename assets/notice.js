@@ -61,7 +61,7 @@ new MutationObserver(mount).observe(main, { childList: true }); mount();
   const { data, error } = await db.from('notices').select('title,body,category,file_path,published_on,expires_on').eq('status', 'published').order('published_on', { ascending: false }).order('created_at', { ascending: false }).limit(1000);
   loaded = true; failed = !!error;
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
-  all = (data || []).map((n, i) => ({ ...n, no: data.length - i, url: n.file_path && db.storage.from('department-public').getPublicUrl(n.file_path).data.publicUrl, type: /\.pdf$/i.test(n.file_path || '') ? 'PDF' : 'IMG' })).filter(n => !n.expires_on || n.expires_on >= today);
+  all = (data || []).filter(n => !n.expires_on || n.expires_on >= today).map((n, i) => ({ ...n, no: i + 1, url: n.file_path && db.storage.from('department-public').getPublicUrl(n.file_path).data.publicUrl, type: /\.pdf$/i.test(n.file_path || '') ? 'PDF' : 'IMG' }));
   document.getElementById('noticeRoot')?.redraw?.();
 })();
 })();
